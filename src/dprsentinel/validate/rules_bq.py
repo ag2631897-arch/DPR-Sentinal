@@ -176,6 +176,7 @@ def check_bq_003(store: CanonicalStore, rule: RuleDefinition, tolerances: dict[s
                     evidence=[ev_a, ev_b],
                     computed={
                         "sheet": item["sheet"],
+                        "item_code": item.get("item_code"),
                         "row_a": prev["row_idx"],
                         "row_b": item["row_idx"],
                         "amount_a": prev.get("amount"),
