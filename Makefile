@@ -25,8 +25,7 @@ lint:
 	$(RUFF) check src tests
 
 demo:
-	@echo "DPR-Sentinel pipeline + UI target (wired from M1 onward)"
-	$(PYTHON) -m dprsentinel --help
+	$(PYTHON) -m dprsentinel demo --data-dir data --out-dir out
 
 bench:
 	$(PYTHON) -m dprsentinel.bench

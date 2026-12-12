@@ -13,8 +13,8 @@
 
 ## Milestones
 - [x] Phase 0 — Data Inventory (`docs/data_inventory.md`)
-- [ ] M1 — Ingestion and provenance
-- [ ] M2 — Normalization library
+- [x] M1 — Ingestion and provenance
+- [x] M2 — Normalization library
 - [ ] M3 — Extraction & gold evaluation
 - [ ] M4 — Cross-document matcher
 - [ ] M5 — Rule engine and rules (`CH`, `XD`, `BQ`, `CP`, `GD`)
@@ -22,6 +22,13 @@
 - [ ] M7 — Streamlit Review UI & exports (XLSX/JSON)
 - [ ] M8 — Fault-injection benchmark & accuracy report
 - [ ] M9 — Docs and packaging (`make demo` from clean checkout)
+
+## M1–M2 Summary
+- Implemented `src/dprsentinel/schemas.py` enforcing Findings Schema v1.0 contract (Hard Rules 1, 2, 6, 8).
+- Implemented `src/dprsentinel/ingest/` (PyMuPDF text blocks + `pdfplumber` cell-level table bboxes + per-page vector density guard + CAD drawing thin mode + OCR fallback hook + openpyxl read-only Excel cell provenance with `#REF!`/`#VALUE!`/`#N/A` surfacing + `out/extraction_report.json`).
+- Implemented `src/dprsentinel/store/db.py` (canonical SQLite store with idempotent re-runs preserving officer review decisions).
+- Implemented `src/dprsentinel/normalize/` (chainage parser with basis preservation, unit harmonization, span arrangement parser, YAML-backed structure taxonomy; never raises on malformed inputs).
+- Verified 90/90 unit and acceptance tests passing (`pytest`), including 20-cell PDF region retrieval on synthetic and real sample PDFs, and `ruff` clean.
 
 ## Adaptations to `docs/DESIGN.md`
 1. **PyMuPDF import & CAD vector guard (M1):** PyMuPDF 2.2 deprecates `import fitz`; code uses `import pymupdf`. CAD-exported drawing PDFs (e.g., `NH 753B TCS -02-09-2026.pdf`, `Plan & Profile.pdf`, `Road Furniture Drawing.pdf`) trigger `pdfminer.psexceptions.PSSyntaxError` in `pdfplumber` and hang grid table finders due to thousands of vector paths. M1 ingestion detects CAD/oversized sheets (`>3000` vector drawings, page size `>1200 pt`, or file size `>50 MB`), skips grid table extraction on those sheets, uses PyMuPDF for text-layer + bbox extraction, and logs parser notes to `out/extraction_report.json`.

@@ -26,7 +26,7 @@ switch ($Task) {
         & $Python -m ruff check src tests
     }
     "demo" {
-        & $Python -m dprsentinel --help
+        & $Python -m dprsentinel demo --data-dir data --out-dir out
     }
     "bench" {
         & $Python -m dprsentinel.bench

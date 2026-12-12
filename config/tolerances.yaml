@@ -1,0 +1,25 @@
+# Validation tolerances (docs/DESIGN.md Section 5.2)
+chainage:
+  equal_m: 1.0
+  minor_max_m: 10.0
+  # |delta| > minor_max_m -> Major; outside project limits -> Critical
+
+project_length:
+  tolerance_m: 10.0
+  gap_tolerance_m: 1.0
+  overlap_tolerance_m: 1.0
+
+dimensions:
+  equal_rel: 0.01
+  minor_max_rel: 0.05
+  # > 5% -> Major; structural safety/cost dimensions can be escalated by rule
+
+arithmetic:
+  row_abs_tolerance: 0.01
+  row_rel_tolerance: 0.0005
+  subtotal_abs_tolerance: 1.0
+  critical_impact_amount: 1000000.0
+  major_impact_amount: 10000.0
+
+confidence:
+  low_confidence_threshold: 0.70

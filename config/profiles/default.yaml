@@ -1,0 +1,251 @@
+# DPR-Sentinel default parsing, taxonomy, and layout profile.
+# Layout-specific settings belong here — never hardcode sample file names or page numbers in code.
+
+profile_name: default
+version: "0.1.0"
+
+ingestion:
+  min_digital_chars_per_page: 40
+  cad_max_drawings_per_page: 3000
+  table_max_drawings_per_page: 1200
+  cad_max_page_dim_pt: 1200.0
+  large_pdf_mb_threshold: 50.0
+  drawing_sample_pages: 10
+  excel_max_consecutive_empty_rows: 50
+  excel_max_rows_per_sheet: 3000
+  table_extraction_roles:
+    - schedule_a
+    - schedule_b
+    - schedule_c
+    - schedule_d
+    - tcs_schedule
+    - main_report
+    - other
+  supported_extensions:
+    - ".pdf"
+    - ".xlsx"
+
+document_classification:
+  # Pattern-based role tagging (generic highway DPR naming conventions)
+  roles:
+    schedule_a: ["schedule a", "schedule-a", "schedule_a"]
+    schedule_b: ["schedule b", "schedule-b", "schedule_b"]
+    schedule_c: ["schedule c", "schedule-c", "schedule_c"]
+    schedule_d: ["schedule d", "schedule-d", "schedule_d"]
+    tcs_schedule: ["tcs schedule", "typical cross section schedule"]
+    main_report: ["main report", "draft dpr", "dpr report", "final dpr"]
+    pavement_report: ["pavement design", "pavement report"]
+    traffic_report: ["traffic survey", "traffic report"]
+    boq: ["cost estimate", "boq", "bill of quantities", "abstract"]
+    curve_report: ["curve report", "alignment report", "hcr", "vcr"]
+    drawings: ["plan & profile", "plan and profile", "furniture drawing", "gad", "tcs -", "typical cross section"]
+
+chainage:
+  # When a bare numeric value appears in a chainage column:
+  # values >= bare_meters_min are treated as meters unless column explicitly states (Km) with decimal < 1000
+  bare_meters_min: 1000.0
+  max_valid_meters: 5000000.0
+  basis_keywords:
+    design: ["design", "des.", "des ", "proposed", "prop.", "new alignment"]
+    existing: ["existing", "exist.", "ex.", "old chainage"]
+
+structure_taxonomy:
+  major_bridge:
+    family: bridge
+    synonyms:
+      - "major bridge"
+      - "major bridges"
+      - "mjb"
+      - "maj bridge"
+      - "maj. bridge"
+  minor_bridge:
+    family: bridge
+    synonyms:
+      - "minor bridge"
+      - "minor bridges"
+      - "mnb"
+      - "min bridge"
+      - "min. bridge"
+  box_culvert:
+    family: culvert
+    synonyms:
+      - "box culvert"
+      - "box culverts"
+      - "rcc box culvert"
+      - "bc"
+  pipe_culvert:
+    family: culvert
+    synonyms:
+      - "pipe culvert"
+      - "pipe culverts"
+      - "hpc"
+      - "hume pipe culvert"
+      - "rcc pipe culvert"
+      - "np4 pipe culvert"
+      - "np-4 pipe culvert"
+  slab_culvert:
+    family: culvert
+    synonyms:
+      - "slab culvert"
+      - "slab culverts"
+      - "rcc slab culvert"
+  culvert:
+    family: culvert
+    synonyms:
+      - "culvert"
+      - "culverts"
+      - "cd structure"
+      - "cross drainage"
+  canal_syphon:
+    family: culvert
+    synonyms:
+      - "canal syphon"
+      - "canal siphon"
+      - "syphon"
+      - "siphon"
+  vup:
+    family: underpass
+    synonyms:
+      - "vup"
+      - "vehicular underpass"
+      - "vehicle underpass"
+      - "vehicular underpasses"
+      - "vehicle underpasses"
+  lvup:
+    family: underpass
+    synonyms:
+      - "lvup"
+      - "light vehicular underpass"
+      - "light vehicle underpass"
+      - "light vehicular underpasses"
+      - "light vehicle underpasses"
+  svup:
+    family: underpass
+    synonyms:
+      - "svup"
+      - "small vehicular underpass"
+      - "small vehicle underpass"
+      - "smaller vehicular underpass"
+      - "small vehicle underpasses"
+  pup:
+    family: underpass
+    synonyms:
+      - "pup"
+      - "pedestrian underpass"
+      - "pedestrian underpasses"
+      - "cattle/ pedestrian underpass"
+      - "cattle/pedestrian underpass"
+      - "cattle / pedestrian underpass"
+      - "cattle and pedestrian underpass"
+      - "cup/pup"
+  cup:
+    family: underpass
+    synonyms:
+      - "cup"
+      - "cattle underpass"
+      - "cattle underpasses"
+  eup:
+    family: underpass
+    synonyms:
+      - "eup"
+      - "elephant underpass"
+      - "animal underpass"
+      - "wildlife underpass"
+  vop:
+    family: grade_separator
+    synonyms:
+      - "vop"
+      - "vehicular overpass"
+      - "vehicle overpass"
+      - "overpass"
+  flyover:
+    family: grade_separator
+    synonyms:
+      - "flyover"
+      - "flyovers"
+      - "fly over"
+      - "fly-over"
+      - "elevated corridor"
+      - "viaduct"
+  rob:
+    family: rail_crossing
+    synonyms:
+      - "rob"
+      - "road over bridge"
+      - "road over bridges"
+      - "rail over bridge"
+  rub:
+    family: rail_crossing
+    synonyms:
+      - "rub"
+      - "road under bridge"
+      - "road under bridges"
+      - "rail under bridge"
+  interchange:
+    family: grade_separator
+    synonyms:
+      - "interchange"
+      - "interchanges"
+      - "ic"
+      - "trumpet interchange"
+      - "cloverleaf"
+  fob:
+    family: pedestrian_crossing
+    synonyms:
+      - "fob"
+      - "foot over bridge"
+      - "foot over bridges"
+      - "foot overbridge"
+      - "fob/ skywalk"
+      - "fob/skywalk"
+      - "fob/ skywalks"
+      - "skywalk"
+  toll_plaza:
+    family: facility
+    synonyms:
+      - "toll plaza"
+      - "mlff toll plaza"
+      - "mlff toll"
+  bus_bay:
+    family: facility
+    synonyms:
+      - "bus bay"
+      - "bus bays"
+      - "bus shelter"
+      - "bus shelters"
+  truck_laybye:
+    family: facility
+    synonyms:
+      - "truck lay bye"
+      - "truck lay-bye"
+      - "truck layby"
+      - "truck lay byes"
+
+completeness:
+  expected_roles:
+    - schedule_a
+    - schedule_b
+    - schedule_c
+    - schedule_d
+    - main_report
+    - boq
+  mandatory_structure_fields:
+    - structure_type
+    - chainage_m
+    - span_arrangement
+
+boq:
+  # Patterns for identifying BOQ abstract sheets, recap sheets, and structure sheets
+  abstract_sheet_prefixes: ["abs-", "abs ", "abs.", "abstract"]
+  recap_sheet_keywords: ["recap"]
+  structure_sheet_names: ["bridge", "culvert", "grade separator"]
+  legacy_suspect_sheet_names: ["old tcs", "summary str.", "major bridge", "minor bridge", "minor bridge (2)", "cd works", "grade seperator"]
+  # Header keywords for automatic column detection
+  headers:
+    item_code: ["item no", "item code", "ref", "reference", "sor", "code"]
+    sr_no: ["sr. no", "sr no", "s. no", "sl. no", "sl no"]
+    description: ["description", "particulars", "item"]
+    unit: ["unit", "per"]
+    quantity: ["quantity", "qty"]
+    rate: ["rate"]
+    amount: ["amount", "total cost", "cost"]

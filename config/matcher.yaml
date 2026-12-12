@@ -1,0 +1,11 @@
+# Cross-document structure matcher configuration (docs/DESIGN.md Section 4)
+window_m: 50.0
+weights:
+  chainage_proximity: 0.45
+  type_match: 0.25
+  dimension_similarity: 0.20
+  id_similarity: 0.10
+
+min_score: 0.60
+ambiguous_score: 0.72
+require_same_chainage_basis: true
