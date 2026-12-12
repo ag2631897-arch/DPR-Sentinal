@@ -409,3 +409,47 @@ def render_pdf_page_with_highlight(
         return out.getvalue()
     finally:
         doc.close()
+
+
+def render_pdf_bbox_crop(
+    pdf_path: pathlib.Path | str,
+    page_num: int,
+    bbox: list[float],
+    *,
+    dpi: int = 210,
+    pad_x: float = 180.0,
+    pad_y: float = 70.0,
+    highlight_color: tuple[int, int, int] = (220, 38, 38),
+) -> bytes:
+    """Render a high-resolution zoomed crop around a provenance bbox with red highlight."""
+    doc = pymupdf.open(pdf_path)
+    try:
+        if page_num < 1 or page_num > len(doc):
+            raise IndexError(f"Page {page_num} out of range (1..{len(doc)})")
+        page = doc[page_num - 1]
+        scale = dpi / 72.0
+        clip = pymupdf.Rect(
+            max(page.rect.x0, bbox[0] - pad_x),
+            max(page.rect.y0, bbox[1] - pad_y),
+            min(page.rect.x1, bbox[2] + pad_x),
+            min(page.rect.y1, bbox[3] + pad_y),
+        )
+        pix = page.get_pixmap(matrix=pymupdf.Matrix(scale, scale), clip=clip)
+        img = Image.open(io.BytesIO(pix.tobytes("png"))).convert("RGBA")
+
+        overlay = Image.new("RGBA", img.size, (0, 0, 0, 0))
+        draw = ImageDraw.Draw(overlay)
+        x0 = (bbox[0] - clip.x0) * scale
+        y0 = (bbox[1] - clip.y0) * scale
+        x1 = (bbox[2] - clip.x0) * scale
+        y1 = (bbox[3] - clip.y0) * scale
+        pad = 4.0
+        box = [max(0.0, x0 - pad), max(0.0, y0 - pad), min(img.width, x1 + pad), min(img.height, y1 + pad)]
+        draw.rectangle(box, fill=(*highlight_color, 55), outline=(*highlight_color, 255), width=3)
+        img = Image.alpha_composite(img, overlay)
+
+        out = io.BytesIO()
+        img.convert("RGB").save(out, format="PNG")
+        return out.getvalue()
+    finally:
+        doc.close()
