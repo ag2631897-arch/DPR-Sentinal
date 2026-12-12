@@ -362,19 +362,18 @@ def _render_html_to_pdf(
     mediabox = pymupdf.paper_rect("a4")
     where = mediabox + (42, 42, -42, -48)
 
-    writer = pymupdf.DocumentWriter(str(dest))
+    raw_tmp = dest.with_suffix(".raw.pdf")
+    writer = pymupdf.DocumentWriter(str(raw_tmp))
     more = 1
-    page_num = 0
     while more:
-        page_num += 1
         dev = writer.begin_page(mediabox)
         more, _ = story.place(where)
         story.draw(dev)
         writer.end_page()
     writer.close()
 
-    # Stamp crisp running footer with page numbers
-    doc = pymupdf.open(dest)
+    # Stamp crisp running footer with page numbers and save directly to final dest
+    doc = pymupdf.open(raw_tmp)
     total = len(doc)
     for idx, page in enumerate(doc, start=1):
         y = page.rect.height - 26
@@ -391,10 +390,9 @@ def _render_html_to_pdf(
             fontsize=7.5,
             color=(0.39, 0.45, 0.55),
         )
-    tmp_path = dest.with_suffix(".tmp.pdf")
-    doc.save(tmp_path, deflate=True)
+    doc.save(str(dest), deflate=True)
     doc.close()
-    tmp_path.replace(dest)
+    raw_tmp.unlink(missing_ok=True)
     return total
 
 
