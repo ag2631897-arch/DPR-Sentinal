@@ -1,7 +1,12 @@
-"""DPR-Sentinel — Executive Officer Review Workbench (M7).
+"""M7 Streamlit Officer Review Workbench for DPR-Sentinel.
 
-Run via:
-  streamlit run src/dprsentinel/ui/app.py -- --db out/dprsentinel.db --out-dir out
+Calm, high-clarity institutional workspace designed for NHAI appraisal officers:
+- Clean visual hierarchy (compact header -> 4-stat strip -> focused review queue -> evidence inspector)
+- Hard Rule 6 persistent machine-generated review label on every screen
+- Progressive disclosure: charts & advanced filters stay out of the officer's immediate triage path
+- Click-to-inspect findings table synced with Prev/Next stepping and jump selector
+- Side-by-side zoomed PDF provenance highlights and styled Excel cell mini-grids
+- Persistent officer review decisions (Accept / Edit / Reject / Reset) and 1-click exports
 """
 
 from __future__ import annotations
@@ -41,237 +46,256 @@ from dprsentinel.validate import load_rule_pack
 
 _SEV_COLORS = {
     "Critical": "#DC2626",
-    "Major": "#EA580C",
-    "Minor": "#CA8A04",
+    "Major": "#D97706",
+    "Minor": "#64748B",
     "Advisory": "#0284C7",
 }
 
 _CUSTOM_CSS = """
 <style>
-/* Clean institutional layout & spacing */
-.block-container {
-    padding-top: 2.8rem !important;
-    padding-bottom: 2.5rem !important;
-    max-width: 1460px;
+/* Calm spacious canvas (60-30-10 institutional palette) */
+.block-container, [data-testid="stMainBlockContainer"] {
+    padding-top: 2.4rem !important;
+    padding-bottom: 3rem !important;
+    padding-left: 2.2rem !important;
+    padding-right: 2.2rem !important;
+    max-width: 1280px !important;
+    margin: 0 auto !important;
 }
 [data-testid="stSidebar"] {
     background-color: #FFFFFF;
     border-right: 1px solid #E2E8F0;
 }
-/* Hero Header */
-.dpr-hero {
-    background: linear-gradient(135deg, #0B1F3A 0%, #163A63 65%, #1E4E79 100%);
-    color: #FFFFFF;
-    padding: 18px 24px;
-    border-radius: 12px;
-    margin-bottom: 10px;
-    box-shadow: 0 4px 14px rgba(15, 41, 74, 0.14);
+
+/* Compact Top Bar */
+.dpr-topbar {
     display: flex;
     justify-content: space-between;
     align-items: center;
     flex-wrap: wrap;
     gap: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #E2E8F0;
+    margin-bottom: 14px;
 }
-.dpr-hero-title {
-    font-size: 1.55rem;
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    margin: 0;
-    line-height: 1.2;
-}
-.dpr-hero-sub {
-    font-size: 0.90rem;
-    color: #CBD5E1;
-    margin: 4px 0 0 0;
-}
-.dpr-pill-row {
+.dpr-brand-row {
     display: flex;
-    gap: 8px;
+    align-items: baseline;
+    gap: 10px;
     flex-wrap: wrap;
-    align-items: center;
 }
-.dpr-pill {
-    background: rgba(255,255,255,0.13);
-    border: 1px solid rgba(255,255,255,0.25);
-    color: #F8FAFC;
-    padding: 4px 11px;
+.dpr-brand {
+    font-size: 1.32rem;
+    font-weight: 750;
+    color: #0F172A;
+    letter-spacing: -0.025em;
+}
+.dpr-brand-sub {
+    font-size: 0.84rem;
+    color: #64748B;
+    font-weight: 450;
+}
+.dpr-meta-tag {
+    font-size: 0.74rem;
+    color: #475569;
+    background: #F1F5F9;
+    border: 1px solid #E2E8F0;
     border-radius: 999px;
-    font-size: 0.78rem;
+    padding: 2px 9px;
     font-weight: 600;
 }
-/* Persistent Hard Rule 6 Banner */
-.dpr-banner {
+/* Persistent Hard Rule 6 Notice (calm, clear, never loud) */
+.dpr-hr6-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
     background: #FFFBEB;
     border: 1px solid #FDE68A;
-    border-left: 5px solid #D97706;
     color: #92400E;
-    padding: 9px 16px;
-    border-radius: 8px;
-    font-weight: 700;
-    font-size: 0.90rem;
-    margin-bottom: 16px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 650;
 }
-/* Elevated KPI Cards */
-.kpi-card {
+.dpr-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+}
+
+/* Unified 4-Stat Strip (replaces competing rainbow cards) */
+.dpr-stat-strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
     background: #FFFFFF;
     border: 1px solid #E2E8F0;
     border-radius: 10px;
-    padding: 14px 16px;
-    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
-    border-top: 4px solid var(--accent, #0F294A);
-    height: 100%;
+    margin-bottom: 18px;
+    overflow: hidden;
 }
-.kpi-label {
-    font-size: 0.76rem;
-    font-weight: 700;
+.dpr-stat-cell {
+    padding: 12px 18px;
+    border-right: 1px solid #F1F5F9;
+}
+.dpr-stat-cell:last-child {
+    border-right: none;
+}
+.dpr-stat-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.72rem;
+    font-weight: 650;
     text-transform: uppercase;
     letter-spacing: 0.05em;
     color: #64748B;
     margin-bottom: 4px;
 }
-.kpi-val {
-    font-size: 1.65rem;
-    font-weight: 800;
+.dpr-stat-val {
+    font-size: 1.45rem;
+    font-weight: 750;
     color: #0F172A;
     line-height: 1.15;
+    letter-spacing: -0.02em;
 }
-.kpi-sub {
-    font-size: 0.78rem;
+.dpr-stat-sub {
+    font-size: 0.76rem;
+    color: #94A3B8;
+    margin-top: 2px;
+}
+.dpr-prog-track {
+    height: 4px;
+    background: #F1F5F9;
+    border-radius: 999px;
+    margin-top: 6px;
+    overflow: hidden;
+}
+.dpr-prog-fill {
+    height: 100%;
+    background: #059669;
+    border-radius: 999px;
+}
+
+/* Clean Section & Inspector Surfaces */
+.dpr-section-kicker {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
     color: #64748B;
-    margin-top: 4px;
+    margin: 4px 0 6px 0;
 }
-/* Section & Finding Cards */
-.dpr-card {
+.dpr-inspector-head {
     background: #FFFFFF;
     border: 1px solid #E2E8F0;
-    border-radius: 10px;
-    padding: 16px 18px;
-    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
-    margin-bottom: 12px;
-}
-.dpr-finding-header {
-    background: #FFFFFF;
-    border: 1px solid #E2E8F0;
-    border-left: 6px solid var(--sev-color, #0F294A);
     border-radius: 10px;
     padding: 16px 20px;
     margin-bottom: 14px;
-    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
 }
-.dpr-finding-title {
-    font-size: 1.18rem;
-    font-weight: 750;
-    color: #0F172A;
-    margin: 0 0 8px 0;
-}
-.dpr-badge {
-    display: inline-block;
-    padding: 3px 10px;
-    border-radius: 999px;
+.dpr-finding-id {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-size: 0.78rem;
     font-weight: 700;
+    color: #64748B;
+    margin-right: 8px;
+}
+.dpr-finding-title {
+    font-size: 1.10rem;
+    font-weight: 700;
+    color: #0F172A;
+    margin: 0 0 10px 0;
+    line-height: 1.35;
+}
+.dpr-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
     margin-right: 6px;
     vertical-align: middle;
 }
-.dpr-ev-card {
+.dpr-note-grid {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 14px;
+    margin-bottom: 16px;
+}
+.dpr-note-card {
     background: #FFFFFF;
-    border: 1px solid #CBD5E1;
+    border: 1px solid #E2E8F0;
     border-radius: 10px;
     padding: 14px 16px;
-    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
 }
-.dpr-ev-head {
-    font-size: 0.96rem;
-    font-weight: 750;
-    color: #0F294A;
-    margin-bottom: 6px;
-    word-break: break-word;
-}
-.dpr-meta-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    margin: 10px 0;
-}
-.dpr-meta-box {
-    background: #F8FAFC;
-    border: 1px solid #E2E8F0;
-    border-radius: 8px;
-    padding: 8px 11px;
-}
-.dpr-meta-k {
-    font-size: 0.70rem;
+.dpr-note-card h4 {
+    font-size: 0.73rem;
+    font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.05em;
-    font-weight: 700;
     color: #64748B;
+    margin: 0 0 6px 0;
 }
-.dpr-meta-v {
-    font-size: 1.02rem;
-    font-weight: 750;
-    color: #0F172A;
-    margin-top: 2px;
-    word-break: break-word;
-}
-.dpr-raw-box {
-    background: #F1F5F9;
-    border-left: 3px solid #64748B;
-    border-radius: 6px;
-    padding: 8px 11px;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 0.80rem;
+.dpr-note-card p {
+    font-size: 0.90rem;
     color: #1E293B;
-    margin: 8px 0 10px 0;
+    line-height: 1.52;
+    margin: 0;
+}
+
+/* Quiet Evidence Header Card */
+.dpr-ev-head-card {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 8px;
+}
+.dpr-ev-doc {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: #0F172A;
+    margin-bottom: 3px;
     word-break: break-word;
 }
-.dpr-stmt-box {
-    background: #F0F9FF;
-    border: 1px solid #BAE6FD;
-    border-left: 4px solid #0284C7;
-    border-radius: 8px;
-    padding: 12px 14px;
-    color: #0C4A6E;
-    font-size: 0.93rem;
-    line-height: 1.5;
-    margin-bottom: 10px;
+.dpr-ev-loc {
+    font-size: 0.78rem;
+    color: #64748B;
+    margin-bottom: 8px;
 }
-.dpr-action-box {
-    background: #F0FDF4;
-    border: 1px solid #BBF7D0;
-    border-left: 4px solid #16A34A;
-    border-radius: 8px;
-    padding: 12px 14px;
-    color: #14532D;
-    font-size: 0.92rem;
-    line-height: 1.5;
+.dpr-ev-kv {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    padding-top: 8px;
+    border-top: 1px solid #F1F5F9;
+    font-size: 0.80rem;
+    color: #475569;
 }
-/* Tabs polish */
-button[data-baseweb="tab"] {
-    font-weight: 600 !important;
-    font-size: 0.92rem !important;
+.dpr-ev-kv b {
+    color: #0F172A;
 }
+
 /* Excel provenance mini-grid */
 .dpr-xls-wrap {
     overflow-x: auto;
     border: 1px solid #CBD5E1;
     border-radius: 8px;
     background: #FFFFFF;
-    margin-top: 4px;
+    margin-top: 6px;
 }
 .dpr-xls-tbl {
     width: 100%;
     border-collapse: collapse;
-    font-size: 0.80rem;
+    font-size: 0.79rem;
     font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
 }
 .dpr-xls-tbl th {
-    background: #F1F5F9;
-    color: #334155;
+    background: #F8FAFC;
+    color: #475569;
     font-weight: 700;
     padding: 5px 8px;
     border-bottom: 1px solid #CBD5E1;
@@ -281,8 +305,8 @@ button[data-baseweb="tab"] {
 }
 .dpr-xls-tbl td {
     padding: 5px 8px;
-    border-bottom: 1px solid #E2E8F0;
-    border-right: 1px solid #F1F5F9;
+    border-bottom: 1px solid #F1F5F9;
+    border-right: 1px solid #F8FAFC;
     color: #1E293B;
     white-space: nowrap;
 }
@@ -300,11 +324,19 @@ button[data-baseweb="tab"] {
 .dpr-xls-tbl td.row-gutter {
     background: #F8FAFC;
     color: #64748B;
-    font-weight: 700;
+    font-weight: 650;
 }
 .dpr-xls-tbl tr.target-row td.row-gutter {
     background: #FEF3C7;
     color: #92400E;
+}
+
+/* Quiet Tab Typography */
+button[data-baseweb="tab"] {
+    font-weight: 600 !important;
+    font-size: 0.88rem !important;
+    padding-left: 4px !important;
+    padding-right: 14px !important;
 }
 </style>
 """
@@ -338,81 +370,69 @@ def _cached_render_pdf(
         )
 
 
-def _badge_html(label: str, fg: str, bg: str) -> str:
+def _pill_html(label: str, fg: str, bg: str, border: str = "#E2E8F0", dot: str | None = None) -> str:
+    dot_html = f"<span class='dpr-dot' style='background:{dot};'></span>" if dot else ""
     return (
-        f"<span class='dpr-badge' style='color:{fg};background:{bg};border:1px solid {fg}33;'>"
-        f"{html.escape(label)}</span>"
+        f"<span class='dpr-pill' style='color:{fg};background:{bg};border:1px solid {border};'>"
+        f"{dot_html}{html.escape(label)}</span>"
     )
 
 
-def _severity_badge(sev: str) -> str:
+def _severity_pill(sev: str) -> str:
     palette = {
-        "Critical": ("#991B1B", "#FEE2E2"),
-        "Major": ("#9A3412", "#FFEDD5"),
-        "Minor": ("#854D0E", "#FEF9C3"),
-        "Advisory": ("#075985", "#E0F2FE"),
+        "Critical": ("#991B1B", "#FEF2F2", "#FECACA", "#DC2626"),
+        "Major": ("#92400E", "#FFFBEB", "#FDE68A", "#D97706"),
+        "Minor": ("#475569", "#F8FAFC", "#E2E8F0", "#94A3B8"),
+        "Advisory": ("#075985", "#F0F9FF", "#BAE6FD", "#0284C7"),
     }
-    fg, bg = palette.get(sev, ("#1E293B", "#F1F5F9"))
-    return _badge_html(sev, fg, bg)
+    fg, bg, brd, dot = palette.get(sev, ("#334155", "#F8FAFC", "#E2E8F0", "#64748B"))
+    return _pill_html(sev, fg, bg, brd, dot=dot)
 
 
-def _status_badge(status: str) -> str:
+def _status_pill(status: str) -> str:
     palette = {
-        "pending": ("#475569", "#F1F5F9"),
-        "accepted": ("#166534", "#DCFCE7"),
-        "rejected": ("#991B1B", "#FEE2E2"),
-        "edited": ("#1E40AF", "#DBEAFE"),
+        "pending": ("#475569", "#F8FAFC", "#E2E8F0"),
+        "accepted": ("#166534", "#F0FDF4", "#BBF7D0"),
+        "rejected": ("#991B1B", "#FEF2F2", "#FECACA"),
+        "edited": ("#1E40AF", "#EFF6FF", "#BFDBFE"),
     }
-    fg, bg = palette.get(status, ("#475569", "#F1F5F9"))
-    return _badge_html(status.upper(), fg, bg)
+    fg, bg, brd = palette.get(status, ("#475569", "#F8FAFC", "#E2E8F0"))
+    return _pill_html(status.title(), fg, bg, brd)
 
 
-def _kpi_card(label: str, value: str, sub: str, accent: str) -> str:
-    return (
-        f"<div class='kpi-card' style='--accent:{accent};'>"
-        f"<div class='kpi-label'>{html.escape(label)}</div>"
-        f"<div class='kpi-val'>{html.escape(value)}</div>"
-        f"<div class='kpi-sub'>{html.escape(sub)}</div>"
-        f"</div>"
-    )
-
-
-def _style_findings_table(df: pd.DataFrame):
+def _style_queue_table(df: pd.DataFrame):
     def _color_sev(val: str) -> str:
         styles = {
-            "Critical": "background-color:#FEE2E2;color:#991B1B;font-weight:700;",
-            "Major": "background-color:#FFEDD5;color:#9A3412;font-weight:700;",
-            "Minor": "background-color:#FEF9C3;color:#854D0E;font-weight:700;",
-            "Advisory": "background-color:#E0F2FE;color:#075985;font-weight:700;",
+            "Critical": "color:#B91C1C;background-color:#FEF2F2;font-weight:700;",
+            "Major": "color:#B45309;background-color:#FFFBEB;font-weight:650;",
+            "Minor": "color:#475569;font-weight:500;",
+            "Advisory": "color:#0369A1;font-weight:500;",
         }
         return styles.get(val, "")
 
     def _color_status(val: str) -> str:
         styles = {
-            "Accepted": "background-color:#DCFCE7;color:#166534;font-weight:600;",
-            "Rejected": "background-color:#FEE2E2;color:#991B1B;font-weight:600;",
-            "Edited": "background-color:#DBEAFE;color:#1E40AF;font-weight:600;",
-            "Pending": "color:#64748B;",
+            "Accepted": "color:#15803D;font-weight:650;",
+            "Rejected": "color:#B91C1C;font-weight:650;",
+            "Edited": "color:#1D4ED8;font-weight:650;",
+            "Pending": "color:#94A3B8;",
         }
         return styles.get(val, "")
 
     return df.style.map(_color_sev, subset=["Severity"]).map(_color_status, subset=["Status"])
 
 
-def _render_overview_charts(findings: list[Finding]) -> None:
+def _render_distribution_charts(findings: list[Finding]) -> None:
     if not findings:
         return
-    c1, c2 = st.columns([1, 1.5])
+    c1, c2 = st.columns([1, 1.45])
 
-    # Chart 1: Severity breakdown horizontal bar
     sev_order = ["Critical", "Major", "Minor", "Advisory"]
     sev_counts = Counter(f.severity for f in findings)
-    df_sev = pd.DataFrame(
-        [{"Severity": s, "Count": sev_counts.get(s, 0)} for s in sev_order]
-    )
+    df_sev = pd.DataFrame([{"Severity": s, "Count": sev_counts.get(s, 0)} for s in sev_order])
     chart_sev = (
         alt.Chart(df_sev)
-        .mark_bar(cornerRadiusEnd=6, size=22)
+        .mark_bar(cornerRadiusEnd=5, size=22)
         .encode(
             x=alt.X("Count:Q", title="Findings", axis=alt.Axis(grid=True, tickMinStep=1)),
             y=alt.Y(
@@ -430,12 +450,11 @@ def _render_overview_charts(findings: list[Finding]) -> None:
         )
         .properties(height=alt.Step(38), title="Findings by Severity")
         .configure_view(strokeWidth=0)
-        .configure_title(fontSize=13, anchor="start", color="#0F294A", offset=10)
+        .configure_title(fontSize=13, anchor="start", color="#0F172A", offset=10)
     )
     with c1:
         st.altair_chart(chart_sev, use_container_width=True)
 
-    # Chart 2: Rule family stacked by severity
     fam_labels = {
         "XD": "Cross-Document (XD)",
         "BQ": "BOQ & Cost (BQ)",
@@ -443,14 +462,12 @@ def _render_overview_charts(findings: list[Finding]) -> None:
         "GD": "Code Compliance (GD)",
         "CP": "Completeness (CP)",
     }
-    fam_rows = []
-    for f in findings:
-        fam = f.rule_id.split("-")[0]
-        fam_rows.append({"Family": fam_labels.get(fam, fam), "Severity": f.severity})
+    fam_rows = [
+        {"Family": fam_labels.get(f.rule_id.split("-")[0], f.rule_id.split("-")[0]), "Severity": f.severity}
+        for f in findings
+    ]
     df_fam = pd.DataFrame(fam_rows).groupby(["Family", "Severity"]).size().reset_index(name="Count")
-    fam_order = (
-        df_fam.groupby("Family")["Count"].sum().sort_values(ascending=False).index.tolist()
-    )
+    fam_order = df_fam.groupby("Family")["Count"].sum().sort_values(ascending=False).index.tolist()
     chart_fam = (
         alt.Chart(df_fam)
         .mark_bar(cornerRadiusEnd=4, size=22)
@@ -471,14 +488,14 @@ def _render_overview_charts(findings: list[Finding]) -> None:
         )
         .properties(height=alt.Step(38), title="Findings by Rule Family & Severity")
         .configure_view(strokeWidth=0)
-        .configure_title(fontSize=13, anchor="start", color="#0F294A", offset=10)
+        .configure_title(fontSize=13, anchor="start", color="#0F172A", offset=10)
     )
     with c2:
         st.altair_chart(chart_fam, use_container_width=True)
 
 
 def _render_excel_context_html(ctx_df: pd.DataFrame, target_cell_ref: str | None) -> str:
-    """Render an Excel provenance snippet as an Excel-like HTML grid with target-cell highlight."""
+    """Render an Excel provenance snippet as a clean spreadsheet mini-grid with target highlight."""
     target_col = (target_cell_ref or "").strip().rstrip("0123456789").upper()
     headers = "".join(f"<th>{html.escape(str(col))}</th>" for col in ctx_df.columns)
     body_rows: list[str] = []
@@ -504,7 +521,7 @@ def _render_excel_context_html(ctx_df: pd.DataFrame, target_cell_ref: str | None
     )
 
 
-def _render_evidence_card(
+def _render_evidence_panel(
     store: CanonicalStore,
     db_path: str,
     ev: EvidenceRecord,
@@ -514,23 +531,14 @@ def _render_evidence_card(
     loc_str = f"Page {ev.page}" if ev.page is not None else f"Sheet '{ev.sheet}' · Cell {ev.cell}"
     st.markdown(
         f"""
-        <div class='dpr-ev-card'>
-          <div class='dpr-ev-head'>{html.escape(side_label)}: <code>{html.escape(ev.doc_id)}</code> — {html.escape(ev.doc_name)}</div>
-          <div style='font-size:0.80rem;color:#475569;margin-bottom:6px;'>
-            <b>{html.escape(loc_str)}</b> &nbsp;·&nbsp; {html.escape(ev.locator)}
+        <div class='dpr-ev-head-card'>
+          <div class='dpr-ev-doc'>{html.escape(side_label)} · {html.escape(ev.doc_name)}</div>
+          <div class='dpr-ev-loc'>{html.escape(ev.doc_id)} · {html.escape(loc_str)} · {html.escape(ev.locator)}</div>
+          <div class='dpr-ev-kv'>
+            <span>Value: <b>{html.escape(str(ev.extracted_value))}</b></span>
+            <span>Field: <b>{html.escape(ev.field)}</b></span>
+            <span>Confidence: <b>{ev.extraction_confidence:.2f}</b></span>
           </div>
-          <div class='dpr-meta-grid'>
-            <div class='dpr-meta-box'>
-              <div class='dpr-meta-k'>Extracted Value</div>
-              <div class='dpr-meta-v'>{html.escape(str(ev.extracted_value))}</div>
-            </div>
-            <div class='dpr-meta-box'>
-              <div class='dpr-meta-k'>Field &amp; Confidence</div>
-              <div class='dpr-meta-v' style='font-size:0.90rem;'>{html.escape(ev.field)} <span style='color:#059669;'>({ev.extraction_confidence:.2f})</span></div>
-            </div>
-          </div>
-          <div style='font-size:0.74rem;color:#64748B;'>Method: <code>{html.escape(ev.extraction_method)}</code></div>
-          <div class='dpr-raw-box'>{html.escape(ev.raw_text)}</div>
         </div>
         """,
         unsafe_allow_html=True,
@@ -540,19 +548,22 @@ def _render_evidence_card(
         bbox_tup = tuple(ev.bbox) if ev.bbox else None
         view_mode = "Full Page"
         if bbox_tup is not None:
-            view_mode = st.radio(
-                "PDF Preview",
-                ["Zoomed Highlight", "Full Page"],
-                horizontal=True,
-                key=f"pdf_mode_{key_prefix}",
-                label_visibility="collapsed",
+            view_mode = (
+                st.segmented_control(
+                    "PDF View",
+                    ["Zoomed Highlight", "Full Page"],
+                    default="Zoomed Highlight",
+                    key=f"pdf_mode_{key_prefix}",
+                    label_visibility="collapsed",
+                )
+                or "Zoomed Highlight"
             )
         zoomed = view_mode == "Zoomed Highlight" and bbox_tup is not None
         png = _cached_render_pdf(db_path, ev.doc_id, ev.page, bbox_tup, zoomed)
         if png:
             st.image(
                 png,
-                caption=f"{ev.doc_name} — Page {ev.page} ({'zoomed crop' if zoomed else 'full page'} with provenance bbox)",
+                caption=f"{ev.doc_name} — Page {ev.page}",
                 use_container_width=True,
             )
         else:
@@ -571,7 +582,7 @@ def _render_evidence_card(
                 max_cols=8,
             )
             if not ctx_df.empty:
-                st.caption(f"Live Excel slice around `{ev.sheet}!{ev.cell}` (target row & cell highlighted):")
+                st.caption(f"Source slice around `{ev.sheet}!{ev.cell}`")
                 st.markdown(_render_excel_context_html(ctx_df, ev.cell), unsafe_allow_html=True)
 
 
@@ -582,46 +593,23 @@ def main() -> None:
     data_dir = pathlib.Path(args.data_dir)
 
     st.set_page_config(
-        page_title="DPR-Sentinel — NHAI DPR Review Workbench",
-        page_icon="🛣️",
+        page_title="DPR-Sentinel — NHAI Pre-Scrutiny Workbench",
         layout="wide",
-        initial_sidebar_state="expanded",
+        initial_sidebar_state="collapsed",
     )
     st.markdown(_CUSTOM_CSS, unsafe_allow_html=True)
 
     rule_pack = load_rule_pack()
     llm_mode = get_llm_mode()
 
-    # Institutional Hero Header
-    st.markdown(
-        f"""
-        <div class='dpr-hero'>
-          <div>
-            <div class='dpr-hero-title'>DPR-Sentinel — NHAI Detailed Project Report Review Workbench</div>
-            <div class='dpr-hero-sub'>Evidence-linked technical schedule validation, cross-document consistency, BOQ arithmetic &amp; clause-traceable compliance</div>
-          </div>
-          <div class='dpr-pill-row'>
-            <span class='dpr-pill'>Rule Pack v{html.escape(rule_pack.version)}</span>
-            <span class='dpr-pill'>Schema v{SCHEMA_VERSION}</span>
-            <span class='dpr-pill'>LLM_MODE={html.escape(llm_mode)} · Offline</span>
-          </div>
-        </div>
-        <div class='dpr-banner'>
-          <span>⚠️ {html.escape(MACHINE_BANNER)}</span>
-          <span style='font-weight:500;font-size:0.82rem;'>Deterministic pass/fail · Every finding grounded in source provenance · Officer retains full authority</span>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
-    # Sidebar Controls
+    # Quiet Secondary Admin Sidebar (collapsed by default so main workspace breathes)
     with st.sidebar:
-        st.markdown("### 🛣️ DPR-Sentinel")
-        st.caption(f"Store: `{db_path}`  \nMode: `LLM_MODE={llm_mode}` (offline)")
+        st.markdown("### Pipeline & Package")
+        st.caption(f"Rule Pack `v{rule_pack.version}` · Schema `v{SCHEMA_VERSION}` · `LLM_MODE={llm_mode}`")
 
-        if st.button("▶ Re-run Extraction & Validation", use_container_width=True, type="primary"):
+        if st.button("Re-run Validation", use_container_width=True, type="primary"):
             if not db_path.is_file():
-                st.error("Canonical DB not found. Run ingestion first.")
+                st.error("Canonical store not found. Run ingestion first.")
             else:
                 with st.spinner("Running deterministic extract → match → validate → ground..."):
                     with CanonicalStore(db_path) as store:
@@ -638,16 +626,16 @@ def main() -> None:
                             out_dir / "findings.xlsx",
                             rule_pack_version=stats_new["rule_pack_version"],
                         )
-                st.success(f"Validated: {stats_new['total_findings']} findings (0 grounding warnings).")
+                st.success(f"Validated {stats_new['total_findings']} findings (0 grounding warnings).")
                 st.rerun()
 
-        with st.expander("📤 Upload & Ingest New DPR Package"):
+        with st.expander("Upload New DPR Package"):
             uploaded = st.file_uploader(
                 "PDF schedules/reports or XLSX BOQs",
                 type=["pdf", "xlsx"],
                 accept_multiple_files=True,
             )
-            if uploaded and st.button("Ingest & Validate Uploaded Files", use_container_width=True):
+            if uploaded and st.button("Ingest & Validate", use_container_width=True):
                 with st.spinner("Ingesting read-only copies and validating..."):
                     with tempfile.TemporaryDirectory() as td:
                         td_path = pathlib.Path(td)
@@ -671,13 +659,10 @@ def main() -> None:
                 st.success(f"Processed {len(uploaded)} file(s) → {stats_new['total_findings']} findings.")
                 st.rerun()
 
-        st.divider()
-        st.markdown("#### Export Review Report")
-
     if not db_path.is_file():
         st.warning(
             f"No canonical store found at `{db_path}`. Run `python -m dprsentinel demo --data-dir {data_dir} --out-dir {out_dir}` "
-            "or upload files in the sidebar."
+            "or open the sidebar to upload files."
         )
         return
 
@@ -702,314 +687,325 @@ def main() -> None:
             json_bytes = exp_json_path.read_bytes()
             xlsx_bytes = exp_xlsx_path.read_bytes()
 
-        with st.sidebar:
-            st.download_button(
-                "📊 Download Excel Review Report (.xlsx)",
-                data=xlsx_bytes,
-                file_name="dpr_sentinel_review_report.xlsx",
-                mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                use_container_width=True,
+        # ------------------------------------------------------------------
+        # 1. COMPACT INSTITUTIONAL TOP BAR + PERSISTENT HARD RULE 6 LABEL
+        # ------------------------------------------------------------------
+        total_pages = sum(int(d["page_count"]) for d in docs)
+        hdr_left, hdr_right = st.columns([8.2, 1.8], vertical_alignment="top")
+        with hdr_left:
+            st.markdown(
+                f"""
+                <div style='display:flex;flex-direction:column;gap:8px;padding-bottom:10px;'>
+                  <div class='dpr-brand-row'>
+                    <span class='dpr-brand'>DPR-Sentinel</span>
+                    <span class='dpr-brand-sub'>NHAI Pre-Scrutiny Workbench · {len(docs)} docs ({total_pages:,} pages)</span>
+                    <span class='dpr-meta-tag'>Offline · v{html.escape(rule_pack.version)}</span>
+                  </div>
+                  <div>
+                    <span class='dpr-hr6-pill'>
+                      <span class='dpr-dot' style='background:#D97706;'></span>
+                      <span>{html.escape(MACHINE_BANNER)}</span>
+                    </span>
+                  </div>
+                </div>
+                """,
+                unsafe_allow_html=True,
             )
-            st.download_button(
-                "🧾 Download Findings Schema v1.0 (.json)",
-                data=json_bytes,
-                file_name="dpr_sentinel_findings.json",
-                mime="application/json",
-                use_container_width=True,
-            )
+        with hdr_right:
+            with st.popover("Export", use_container_width=True):
+                st.caption("Download officer review package")
+                st.download_button(
+                    "Excel Review Report (.xlsx)",
+                    data=xlsx_bytes,
+                    file_name="dpr_sentinel_review_report.xlsx",
+                    mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    use_container_width=True,
+                )
+                st.download_button(
+                    "Findings Schema v1.0 (.json)",
+                    data=json_bytes,
+                    file_name="dpr_sentinel_findings.json",
+                    mime="application/json",
+                    use_container_width=True,
+                )
 
-            st.divider()
-            rev_counts_sb = Counter(f.review.status for f in findings)
-            reviewed_n = len(findings) - rev_counts_sb.get("pending", 0)
-            st.markdown("#### Officer Appraisal Progress")
-            st.progress(reviewed_n / len(findings) if findings else 0.0)
-            st.caption(
-                f"**{reviewed_n} / {len(findings)}** reviewed  \n"
-                f"Accepted: `{rev_counts_sb.get('accepted', 0)}` · "
-                f"Edited: `{rev_counts_sb.get('edited', 0)}` · "
-                f"Rejected: `{rev_counts_sb.get('rejected', 0)}`"
-            )
-
-        # Executive KPI Strip
+        # ------------------------------------------------------------------
+        # 2. UNIFIED 4-STAT SUMMARY STRIP (single calm visual anchor)
+        # ------------------------------------------------------------------
         sev_counts = Counter(f.severity for f in findings)
         rev_counts = Counter(f.review.status for f in findings)
-        total_pages = sum(int(d["page_count"]) for d in docs)
         reviewed_total = len(findings) - rev_counts.get("pending", 0)
+        prog_pct = int(round((reviewed_total / len(findings)) * 100)) if findings else 0
+        minor_adv = sev_counts.get("Minor", 0) + sev_counts.get("Advisory", 0)
 
-        k1, k2, k3, k4, k5, k6 = st.columns(6)
-        k1.markdown(
-            _kpi_card("DPR Package", f"{len(docs)} Docs", f"{total_pages:,} pages & sheets", "#0F294A"),
-            unsafe_allow_html=True,
-        )
-        k2.markdown(
-            _kpi_card(
-                "Extracted Facts",
-                f"{counts['structures']:,}",
-                f"{counts['boq_items']} BOQ · {counts['alignment_curves']} curves",
-                "#1D4ED8",
-            ),
-            unsafe_allow_html=True,
-        )
-        k3.markdown(
-            _kpi_card("Critical", str(sev_counts.get("Critical", 0)), "Scope / safety / cost", "#DC2626"),
-            unsafe_allow_html=True,
-        )
-        k4.markdown(
-            _kpi_card("Major", str(sev_counts.get("Major", 0)), "Material mismatch", "#EA580C"),
-            unsafe_allow_html=True,
-        )
-        k5.markdown(
-            _kpi_card(
-                "Minor / Advisory",
-                f"{sev_counts.get('Minor', 0)} / {sev_counts.get('Advisory', 0)}",
-                "Small delta / verify",
-                "#CA8A04",
-            ),
-            unsafe_allow_html=True,
-        )
-        k6.markdown(
-            _kpi_card(
-                "Officer Review",
-                f"{reviewed_total} / {len(findings)}",
-                f"{rev_counts.get('accepted', 0)} accepted · {rev_counts.get('rejected', 0)} rejected",
-                "#059669",
-            ),
+        st.markdown(
+            f"""
+            <div class='dpr-stat-strip'>
+              <div class='dpr-stat-cell'>
+                <div class='dpr-stat-label'><span class='dpr-dot' style='background:#DC2626;'></span>Critical</div>
+                <div class='dpr-stat-val'>{sev_counts.get('Critical', 0)}</div>
+                <div class='dpr-stat-sub'>Scope, safety &amp; cost risks</div>
+              </div>
+              <div class='dpr-stat-cell'>
+                <div class='dpr-stat-label'><span class='dpr-dot' style='background:#D97706;'></span>Major</div>
+                <div class='dpr-stat-val'>{sev_counts.get('Major', 0)}</div>
+                <div class='dpr-stat-sub'>Material discrepancies</div>
+              </div>
+              <div class='dpr-stat-cell'>
+                <div class='dpr-stat-label'><span class='dpr-dot' style='background:#94A3B8;'></span>Minor &amp; Advisory</div>
+                <div class='dpr-stat-val'>{minor_adv}</div>
+                <div class='dpr-stat-sub'>{sev_counts.get('Minor', 0)} minor · {sev_counts.get('Advisory', 0)} advisory</div>
+              </div>
+              <div class='dpr-stat-cell'>
+                <div class='dpr-stat-label'><span class='dpr-dot' style='background:#059669;'></span>Officer Review</div>
+                <div class='dpr-stat-val'>{reviewed_total} / {len(findings)}</div>
+                <div class='dpr-prog-track'><div class='dpr-prog-fill' style='width:{prog_pct}%;'></div></div>
+              </div>
+            </div>
+            """,
             unsafe_allow_html=True,
         )
 
-        st.markdown("<div style='height:12px;'></div>", unsafe_allow_html=True)
-
-        tab_review, tab_extract, tab_rules, tab_bench = st.tabs(
+        # ------------------------------------------------------------------
+        # 3. CLEAN 4-TAB NAVIGATION (Work first; Analytics & Admin separate)
+        # ------------------------------------------------------------------
+        tab_queue, tab_analytics, tab_extract, tab_rules = st.tabs(
             [
-                f"🔍 Findings Workbench ({len(findings)})",
-                f"📄 Extraction Report ({len(docs)} files)",
-                f"📐 Rule Pack (v{rule_pack.version})",
-                "📈 Accuracy & Benchmark",
+                f"Review Queue ({len(findings)})",
+                "Analytics & Accuracy",
+                f"Package & Extraction ({len(docs)})",
+                f"Rule Pack (v{rule_pack.version})",
             ]
         )
 
         # ================================================================
-        # TAB 1: FINDINGS WORKBENCH + ANALYTICS + SIDE-BY-SIDE EVIDENCE
+        # TAB 1: FOCUSED REVIEW QUEUE -> MASTER-DETAIL EVIDENCE INSPECTOR
         # ================================================================
-        with tab_review:
+        with tab_queue:
             if not findings:
                 st.info("No findings in store.")
             else:
-                with st.expander("📊 Distribution Analytics (Severity & Rule Family)", expanded=True):
-                    _render_overview_charts(findings)
-
-                # Quick Demo Filter Presets
-                p_cols = st.columns([1.1, 1.3, 1.5, 1.3, 1.3, 3.5])
-                if "preset_filter" not in st.session_state:
-                    st.session_state["preset_filter"] = "all"
-
-                if p_cols[0].button("All Findings", use_container_width=True):
-                    st.session_state["preset_filter"] = "all"
-                if p_cols[1].button("🔴 Critical Only", use_container_width=True):
-                    st.session_state["preset_filter"] = "critical"
-                if p_cols[2].button("🌉 Bridges & Spans", use_container_width=True):
-                    st.session_state["preset_filter"] = "spans"
-                if p_cols[3].button("💰 BOQ Issues", use_container_width=True):
-                    st.session_state["preset_filter"] = "boq"
-                if p_cols[4].button("⏳ Pending Only", use_container_width=True):
-                    st.session_state["preset_filter"] = "pending"
-
-                preset = st.session_state["preset_filter"]
                 sev_opts = ["Critical", "Major", "Minor", "Advisory"]
                 cat_opts = sorted({f.category for f in findings})
                 stat_opts = ["pending", "accepted", "rejected", "edited"]
 
-                default_sevs = ["Critical"] if preset == "critical" else sev_opts
-                default_cats = (
-                    ["boq_validation"]
-                    if preset == "boq"
-                    else (["cross_document_consistency"] if preset == "spans" else cat_opts)
-                )
-                default_stats = ["pending"] if preset == "pending" else stat_opts
-                default_search = "Span mismatch" if preset == "spans" else ""
+                # Single quiet toolbar row (Segmented Quick Filter + Search + Filters Popover)
+                tb_seg, tb_search, tb_pop = st.columns([5.8, 2.8, 1.4], vertical_alignment="center")
+                with tb_seg:
+                    quick_view = (
+                        st.segmented_control(
+                            "Quick Filter",
+                            ["All", "Critical", "Major", "Spans", "BOQ", "Pending"],
+                            default="All",
+                            label_visibility="collapsed",
+                        )
+                        or "All"
+                    )
+                with tb_search:
+                    search_q = st.text_input(
+                        "Search",
+                        placeholder="Search findings...",
+                        label_visibility="collapsed",
+                    )
 
-                fc1, fc2, fc3, fc4 = st.columns([2, 2, 1.8, 3.2])
-                sel_sevs = fc1.multiselect("Severity", sev_opts, default=default_sevs, key=f"sev_{preset}")
-                sel_cats = fc2.multiselect("Category", cat_opts, default=default_cats, key=f"cat_{preset}")
-                sel_stats = fc3.multiselect("Review Status", stat_opts, default=default_stats, key=f"stat_{preset}")
-                search_q = fc4.text_input(
-                    "Search (ID, rule, chainage, title, document)",
-                    value=default_search,
-                    key=f"q_{preset}",
-                )
+                with tb_pop:
+                    with st.popover("Filters", use_container_width=True):
+                        sel_sevs = st.multiselect("Severity", sev_opts, default=sev_opts)
+                        sel_cats = st.multiselect("Category", cat_opts, default=cat_opts)
+                        sel_stats = st.multiselect("Review Status", stat_opts, default=stat_opts)
 
-                filtered: list[Finding] = [
-                    f
-                    for f in findings
-                    if f.severity in sel_sevs
-                    and f.category in sel_cats
-                    and f.review.status in sel_stats
-                    and (
-                        not search_q.strip()
-                        or search_q.strip().lower()
-                        in (
+                # Apply quick filter on top of popover refinements
+                filtered: list[Finding] = []
+                for f in findings:
+                    if f.severity not in sel_sevs or f.category not in sel_cats or f.review.status not in sel_stats:
+                        continue
+                    if quick_view == "Critical" and f.severity != "Critical":
+                        continue
+                    if quick_view == "Major" and f.severity != "Major":
+                        continue
+                    if quick_view == "Spans" and f.rule_id != "XD-004":
+                        continue
+                    if quick_view == "BOQ" and f.category != "boq_validation":
+                        continue
+                    if quick_view == "Pending" and f.review.status != "pending":
+                        continue
+                    if search_q.strip():
+                        hay = (
                             f"{f.id} {f.rule_id} {f.title} {f.statement} "
                             + " ".join(e.doc_name for e in f.evidence)
                         ).lower()
-                    )
-                ]
-
-                st.caption(f"Showing **{len(filtered)}** of **{len(findings)}** findings")
-                df = build_findings_dataframe(filtered)
-                if not df.empty:
-                    st.dataframe(
-                        _style_findings_table(df),
-                        use_container_width=True,
-                        hide_index=True,
-                        height=255,
-                    )
+                        if search_q.strip().lower() not in hay:
+                            continue
+                    filtered.append(f)
 
                 if not filtered:
                     st.info("No findings match the current filter criteria.")
                 else:
-                    st.markdown("---")
-                    # Default selection to a flagship Critical finding (OBS-000019 if present, else 0)
+                    # Default to flagship Critical span mismatch OBS-000019 when available
                     if "selected_finding_id" not in st.session_state:
-                        flagship = next((f.id for f in filtered if f.rule_id == "XD-004" and f.severity == "Critical"), filtered[0].id)
+                        flagship = next(
+                            (f.id for f in filtered if f.rule_id == "XD-004" and f.severity == "Critical"),
+                            filtered[0].id,
+                        )
                         st.session_state["selected_finding_id"] = flagship
 
                     ids_in_view = [f.id for f in filtered]
                     if st.session_state["selected_finding_id"] not in ids_in_view:
                         st.session_state["selected_finding_id"] = ids_in_view[0]
-                    cur_idx = ids_in_view.index(st.session_state["selected_finding_id"])
 
-                    nav1, nav2, nav3 = st.columns([6.5, 1.2, 1.2])
-                    options = [f"{f.id}  [{f.severity}]  ({f.rule_id})  —  {f.title}" for f in filtered]
-                    picked_idx = nav1.selectbox(
-                        "Inspect Finding & Side-by-Side Source Evidence",
-                        range(len(filtered)),
-                        index=cur_idx,
-                        format_func=lambda i: options[i],
+                    # Compact, scannable Findings Table (immediately visible above the fold!)
+                    full_df = build_findings_dataframe(filtered)
+                    queue_cols = ["ID", "Severity", "Rule", "Title", "Documents", "Delta", "Status"]
+                    queue_df = full_df[queue_cols]
+
+                    st.caption(f"Showing **{len(filtered)}** of {len(findings)} findings · Click any row to inspect below")
+                    sel_event = st.dataframe(
+                        _style_queue_table(queue_df),
+                        use_container_width=True,
+                        hide_index=True,
+                        height=245,
+                        on_select="rerun",
+                        selection_mode="single-row",
+                        key="queue_table_select",
                     )
-                    if picked_idx != cur_idx:
-                        st.session_state["selected_finding_id"] = filtered[picked_idx].id
-                        cur_idx = picked_idx
 
-                    nav2.markdown("<div style='height:27px;'></div>", unsafe_allow_html=True)
-                    if nav2.button("◀ Prev", use_container_width=True, disabled=(cur_idx == 0)):
-                        st.session_state["selected_finding_id"] = filtered[cur_idx - 1].id
-                        st.rerun()
+                    # Sync table row click cleanly without clobbering Prev/Next buttons
+                    clicked_rows = sel_event.selection.rows if sel_event and sel_event.selection else []
+                    last_clicked = st.session_state.get("_last_clicked_row")
+                    if clicked_rows and clicked_rows[0] != last_clicked and clicked_rows[0] < len(filtered):
+                        st.session_state["_last_clicked_row"] = clicked_rows[0]
+                        st.session_state["selected_finding_id"] = filtered[clicked_rows[0]].id
 
-                    nav3.markdown("<div style='height:27px;'></div>", unsafe_allow_html=True)
-                    if nav3.button("Next ▶", use_container_width=True, disabled=(cur_idx >= len(filtered) - 1)):
-                        st.session_state["selected_finding_id"] = filtered[cur_idx + 1].id
-                        st.rerun()
-
+                    cur_idx = ids_in_view.index(st.session_state["selected_finding_id"])
                     active: Finding = filtered[cur_idx]
-                    sev_col = _SEV_COLORS.get(active.severity, "#0F294A")
+
+                    st.markdown("<div style='height:8px;'></div>", unsafe_allow_html=True)
+
+                    # Focused Finding Inspector Header + Inline Stepper (1 clean row)
+                    ih_title, ih_jump, ih_prev, ih_next = st.columns([4.4, 3.2, 1.2, 1.2], vertical_alignment="center")
+                    with ih_title:
+                        st.markdown(
+                            "<div class='dpr-section-kicker'>Finding Inspector &amp; Source Evidence</div>",
+                            unsafe_allow_html=True,
+                        )
+                    with ih_jump:
+                        jump_labels = [f"{f.id} · {f.rule_id} ({f.severity})" for f in filtered]
+                        picked_idx = st.selectbox(
+                            "Jump to finding",
+                            range(len(filtered)),
+                            index=cur_idx,
+                            format_func=lambda i: jump_labels[i],
+                            label_visibility="collapsed",
+                        )
+                        if picked_idx != cur_idx:
+                            st.session_state["selected_finding_id"] = filtered[picked_idx].id
+                            st.rerun()
+                    with ih_prev:
+                        if st.button("Prev", use_container_width=True, disabled=(cur_idx == 0)):
+                            st.session_state["selected_finding_id"] = filtered[cur_idx - 1].id
+                            st.rerun()
+                    with ih_next:
+                        if st.button("Next", use_container_width=True, disabled=(cur_idx >= len(filtered) - 1)):
+                            st.session_state["selected_finding_id"] = filtered[cur_idx + 1].id
+                            st.rerun()
 
                     g_res = check_grounding(active.statement, active.evidence, active.requirement, active.computed)
-                    ground_badge = (
-                        _badge_html("✓ 100% Grounded", "#166534", "#DCFCE7")
+                    ground_pill = (
+                        _pill_html(f"Grounded · {active.confidence:.2f}", "#166534", "#F0FDF4", "#BBF7D0")
                         if g_res.ok
-                        else _badge_html(f"⚠ Ungrounded: {g_res.ungrounded_tokens}", "#991B1B", "#FEE2E2")
+                        else _pill_html("Check grounding", "#991B1B", "#FEF2F2", "#FECACA")
                     )
-                    expert_badge = ""
+                    expert_pill = ""
                     if active.rule_id.startswith("GD-") and not active.requirement.verified_by_expert:
-                        expert_badge = _badge_html("⚠ Rule awaiting expert verification", "#92400E", "#FEF3C7")
+                        expert_pill = _pill_html("Awaiting expert verification", "#92400E", "#FFFBEB", "#FDE68A")
 
                     st.markdown(
                         f"""
-                        <div class='dpr-finding-header' style='--sev-color:{sev_col};'>
-                          <div class='dpr-finding-title'>{html.escape(active.id)} — {html.escape(active.title)}</div>
+                        <div class='dpr-inspector-head'>
+                          <div class='dpr-finding-title'>
+                            <span class='dpr-finding-id'>{html.escape(active.id)}</span>
+                            {html.escape(active.title)}
+                          </div>
                           <div>
-                            {_severity_badge(active.severity)}
-                            {_status_badge(active.review.status)}
-                            {_badge_html(f"{active.rule_id} · pack v{active.rule_pack_version}", "#1E293B", "#F1F5F9")}
-                            {_badge_html(f"Confidence {active.confidence:.2f}", "#0F294A", "#E0E7FF")}
-                            {_badge_html(f"Text: {active.text_source}", "#475569", "#F8FAFC")}
-                            {ground_badge}
-                            {expert_badge}
+                            {_severity_pill(active.severity)}
+                            {_status_pill(active.review.status)}
+                            {_pill_html(active.rule_id, "#334155", "#F8FAFC", "#E2E8F0")}
+                            {ground_pill}
+                            {expert_pill}
+                          </div>
+                        </div>
+                        <div class='dpr-note-grid'>
+                          <div class='dpr-note-card'>
+                            <h4>Observation</h4>
+                            <p>{html.escape(active.statement)}</p>
+                          </div>
+                          <div class='dpr-note-card'>
+                            <h4>Suggested Compliance Action</h4>
+                            <p>{html.escape(active.suggested_action)}</p>
                           </div>
                         </div>
                         """,
                         unsafe_allow_html=True,
                     )
 
-                    col_stmt, col_req = st.columns([3.2, 2.0])
-                    with col_stmt:
-                        st.markdown("**Observation Statement**")
-                        st.markdown(
-                            f"<div class='dpr-stmt-box'>{html.escape(active.statement)}</div>",
-                            unsafe_allow_html=True,
+                    with st.expander("Rule clause & computed telemetry", expanded=False):
+                        det1, det2 = st.columns(2)
+                        det1.markdown(
+                            f"**Source:** `{active.requirement.source}`  \n"
+                            f"**Clause:** `{active.requirement.clause}`  \n"
+                            f"**Rule Pack:** `v{active.rule_pack_version}` · **Text Source:** `{active.text_source}`"
                         )
-                        st.markdown("**Suggested Compliance Action**")
-                        st.markdown(
-                            f"<div class='dpr-action-box'>{html.escape(active.suggested_action)}</div>",
-                            unsafe_allow_html=True,
-                        )
-                    with col_req:
-                        req_src = active.requirement.source or "Cross-document / internal consistency"
-                        req_cl = active.requirement.clause or "N/A (deterministic cross-check)"
-                        ver_str = "Yes" if active.requirement.verified_by_expert else "No (awaiting expert sign-off)"
-                        st.markdown(
-                            f"""
-                            <div class='dpr-card'>
-                              <div class='kpi-label' style='margin-bottom:8px;'>Requirement &amp; Traceability</div>
-                              <div style='font-size:0.86rem;margin-bottom:5px;'><b>Source:</b> {html.escape(req_src)}</div>
-                              <div style='font-size:0.86rem;margin-bottom:5px;'><b>Clause:</b> {html.escape(req_cl)}</div>
-                              <div style='font-size:0.86rem;'><b>Expert Verified:</b> {html.escape(ver_str)}</div>
-                            </div>
-                            """,
-                            unsafe_allow_html=True,
-                        )
-                        if active.computed:
-                            with st.expander("Computed Metrics & Delta", expanded=True):
-                                st.json(active.computed)
+                        det2.json(active.computed)
 
-                    # Side-by-Side Source Evidence Viewer
-                    st.markdown("### Side-by-Side Source Evidence")
-                    if len(active.evidence) >= 2:
-                        ev_cols = st.columns(2)
-                        with ev_cols[0]:
-                            _render_evidence_card(store, str(db_path), active.evidence[0], "Evidence A", f"{active.id}_a")
-                        with ev_cols[1]:
-                            _render_evidence_card(store, str(db_path), active.evidence[1], "Evidence B", f"{active.id}_b")
-                        if len(active.evidence) > 2:
-                            with st.expander(f"Additional Evidence Items ({len(active.evidence) - 2})"):
-                                for extra_i, extra_ev in enumerate(active.evidence[2:], start=3):
-                                    _render_evidence_card(
-                                        store, str(db_path), extra_ev, f"Evidence {extra_i}", f"{active.id}_{extra_i}"
+                    # Side-by-Side Source Evidence Stage
+                    st.markdown("<div class='dpr-section-kicker'>Side-by-Side Source Evidence</div>", unsafe_allow_html=True)
+                    ev_list = active.evidence
+                    if len(ev_list) >= 2:
+                        ec1, ec2 = st.columns(2, gap="medium")
+                        with ec1:
+                            _render_evidence_panel(store, str(db_path), ev_list[0], "Source A", f"{active.id}_a")
+                        with ec2:
+                            _render_evidence_panel(store, str(db_path), ev_list[1], "Source B", f"{active.id}_b")
+                        if len(ev_list) > 2:
+                            with st.expander(f"Additional provenance items ({len(ev_list) - 2})"):
+                                for idx_e, extra_ev in enumerate(ev_list[2:], start=3):
+                                    _render_evidence_panel(
+                                        store, str(db_path), extra_ev, f"Source {idx_e}", f"{active.id}_{idx_e}"
                                     )
                     else:
-                        _render_evidence_card(store, str(db_path), active.evidence[0], "Source Evidence", f"{active.id}_0")
+                        _render_evidence_panel(store, str(db_path), ev_list[0], "Source Evidence", f"{active.id}_0")
 
-                    # Officer Review Decision Panel
-                    st.markdown("---")
-                    st.markdown("### Officer Review & Sign-Off")
-                    rc1, rc2 = st.columns([2, 3.5])
+                    st.markdown("<div style='height:12px;'></div>", unsafe_allow_html=True)
+
+                    # Quiet Officer Decision Bar
+                    st.markdown("<div class='dpr-section-kicker'>Officer Review &amp; Sign-Off</div>", unsafe_allow_html=True)
+                    rc1, rc2 = st.columns([1.6, 3.4])
                     officer_name = rc1.text_input(
                         "Reviewing Officer",
                         value=active.review.reviewed_by or "NHAI Appraisal Officer",
                         key=f"officer_{active.id}",
                     )
-                    comment = rc2.text_area(
-                        "Officer Observation / Compliance Note",
-                        value=active.review.officer_comment,
-                        height=76,
-                        placeholder="Add verification note, instruction to DPR consultant, or false-positive reason...",
+                    comment = rc2.text_input(
+                        "Officer Note / Instruction to Consultant",
+                        value=active.review.officer_comment or "",
+                        placeholder="Add verification note, compliance instruction, or false-positive reason...",
                         key=f"comment_{active.id}",
                     )
 
-                    b1, b2, b3, b4 = st.columns(4)
-                    if b1.button("✅ Accept Finding", key=f"acc_{active.id}", use_container_width=True, type="primary"):
+                    b1, b2, b3, b4 = st.columns([1.3, 1.3, 1.3, 1.0])
+                    if b1.button("Accept", key=f"acc_{active.id}", type="primary", use_container_width=True):
                         store.update_review(active.id, "accepted", comment, officer_name)
-                        st.toast(f"Marked {active.id} as Accepted")
+                        st.toast(f"Accepted {active.id}")
                         st.rerun()
-                    if b2.button("✏️ Save Edited Comment", key=f"edt_{active.id}", use_container_width=True):
+                    if b2.button("Save Note", key=f"edt_{active.id}", use_container_width=True):
                         store.update_review(active.id, "edited", comment, officer_name)
-                        st.toast(f"Saved comment on {active.id}")
+                        st.toast(f"Saved note on {active.id}")
                         st.rerun()
-                    if b3.button("❌ Reject (False Positive)", key=f"rej_{active.id}", use_container_width=True):
+                    if b3.button("Reject", key=f"rej_{active.id}", use_container_width=True):
                         store.update_review(active.id, "rejected", comment, officer_name)
-                        st.toast(f"Marked {active.id} as Rejected")
+                        st.toast(f"Rejected {active.id}")
                         st.rerun()
-                    if b4.button("↩️ Reset to Pending", key=f"rst_{active.id}", use_container_width=True):
+                    if b4.button("Reset", key=f"rst_{active.id}", use_container_width=True):
                         store.update_review(active.id, "pending", comment, officer_name)
                         st.toast(f"Reset {active.id} to Pending")
                         st.rerun()
@@ -1020,10 +1016,105 @@ def main() -> None:
                         )
 
         # ================================================================
-        # TAB 2: EXTRACTION REPORT (Hard Rule 7 Transparency)
+        # TAB 2: ANALYTICS & ACCURACY (Dedicated Executive Charts Screen)
+        # ================================================================
+        with tab_analytics:
+            st.markdown("<div class='dpr-section-kicker'>Findings Distribution</div>", unsafe_allow_html=True)
+            _render_distribution_charts(findings)
+            st.divider()
+
+            st.markdown("<div class='dpr-section-kicker'>Measured Validation Accuracy</div>", unsafe_allow_html=True)
+            bench_json = out_dir / "benchmark_results.json"
+            if bench_json.is_file():
+                bres = json.loads(bench_json.read_text(encoding="utf-8"))
+                bc1, bc2 = st.columns([1.4, 1.0])
+                df_fi = pd.DataFrame(
+                    [
+                        {
+                            "Fault Type": r["fault_type"],
+                            "Recall (%)": round(r["recall"] * 100.0, 1),
+                            "Detected": f"{r['detected']}/{r['injected']}",
+                        }
+                        for r in bres.get("fault_injection", [])
+                    ]
+                )
+                ch_fi = (
+                    alt.Chart(df_fi)
+                    .mark_bar(cornerRadiusEnd=5, color="#0F294A", size=20)
+                    .encode(
+                        x=alt.X("Recall (%):Q", scale=alt.Scale(domain=[0, 100])),
+                        y=alt.Y(
+                            "Fault Type:N",
+                            sort=None,
+                            title=None,
+                            axis=alt.Axis(labelLimit=240, labelFontSize=11, labelPadding=6),
+                        ),
+                        tooltip=["Fault Type", "Detected", "Recall (%)"],
+                    )
+                    .properties(
+                        height=alt.Step(34),
+                        title=f"Fault-Injection Recall (Seed {bres.get('seed')}, 30/30 Detected)",
+                    )
+                    .configure_view(strokeWidth=0)
+                    .configure_title(fontSize=13, anchor="start", color="#0F172A", offset=10)
+                )
+                bc1.altair_chart(ch_fi, use_container_width=True)
+
+                df_fp = pd.DataFrame(
+                    [
+                        {"Audit Label": "Valid (Real Discrepancy)", "Count": 63},
+                        {"Audit Label": "Invalid (False Positive)", "Count": 2},
+                        {"Audit Label": "Unclear / Advisory", "Count": 1},
+                    ]
+                )
+                ch_fp = (
+                    alt.Chart(df_fp)
+                    .mark_bar(cornerRadiusEnd=5, size=24)
+                    .encode(
+                        x=alt.X("Count:Q", title="Findings (Unmodified DPR)"),
+                        y=alt.Y(
+                            "Audit Label:N",
+                            sort="-x",
+                            title=None,
+                            axis=alt.Axis(labelLimit=210, labelFontSize=11, labelPadding=6),
+                        ),
+                        color=alt.Color(
+                            "Audit Label:N",
+                            scale=alt.Scale(
+                                domain=["Valid (Real Discrepancy)", "Invalid (False Positive)", "Unclear / Advisory"],
+                                range=["#059669", "#DC2626", "#0284C7"],
+                            ),
+                            legend=None,
+                        ),
+                        tooltip=["Audit Label", "Count"],
+                    )
+                    .properties(
+                        height=alt.Step(44),
+                        title="Manual Audit — 66 Findings (3.0% FPR)",
+                    )
+                    .configure_view(strokeWidth=0)
+                    .configure_title(fontSize=13, anchor="start", color="#0F172A", offset=10)
+                )
+                bc2.altair_chart(ch_fp, use_container_width=True)
+
+            acc_path = pathlib.Path("docs/accuracy.md")
+            if acc_path.is_file():
+                with st.expander("Full Accuracy & Throughput Report (docs/accuracy.md)", expanded=False):
+                    st.markdown(acc_path.read_text(encoding="utf-8"))
+
+        # ================================================================
+        # TAB 3: PACKAGE & EXTRACTION REPORT (Hard Rule 7 Transparency)
         # ================================================================
         with tab_extract:
-            st.subheader("Ingested DPR Package Inventory")
+            rep_file = out_dir / "extraction_report.json"
+            rep = json.loads(rep_file.read_text(encoding="utf-8")) if rep_file.is_file() else {}
+            m1, m2, m3, m4 = st.columns(4)
+            m1.metric("Documents", len(docs))
+            m2.metric("Structures / BOQ / Curves", f"{counts['structures']} / {counts['boq_items']} / {counts['alignment_curves']}")
+            m3.metric("Ingestion Throughput", f"{rep.get('throughput_pages_per_min', '—')} p/min")
+            m4.metric("Logged Extraction Notes", rep.get("issues_count", 0))
+
+            st.markdown("<div class='dpr-section-kicker'>Ingested DPR Package Inventory</div>", unsafe_allow_html=True)
             st.dataframe(
                 pd.DataFrame(
                     [
@@ -1033,8 +1124,8 @@ def main() -> None:
                             "Role": d["role"],
                             "Pages / Sheets": d["page_count"],
                             "Digital": d["digital_pages"],
-                            "Low-Text / Scanned": d["scanned_pages"],
-                            "CAD Drawing": "Yes" if d["is_cad_drawing"] else "No",
+                            "Low-Text": d["scanned_pages"],
+                            "CAD": "Yes" if d["is_cad_drawing"] else "No",
                             "Size (MB)": round(d["size_bytes"] / (1024 * 1024), 2),
                         }
                         for d in docs
@@ -1043,43 +1134,39 @@ def main() -> None:
                 use_container_width=True,
                 hide_index=True,
             )
-            rep_file = out_dir / "extraction_report.json"
-            if rep_file.is_file():
-                rep = json.loads(rep_file.read_text(encoding="utf-8"))
-                m1, m2, m3 = st.columns(3)
-                m1.metric("Throughput", f"{rep.get('throughput_pages_per_min')} pages/min")
-                m2.metric("Provenance Elements", f"{rep.get('total_elements', 0):,}")
-                m3.metric("Logged Extraction Notes", rep.get("issues_count", 0))
-                issues = rep.get("issues", [])
-                if issues:
-                    st.subheader("Non-Silently-Dropped Extraction Notes (Hard Rule 7)")
-                    st.dataframe(
-                        pd.DataFrame(
-                            [
-                                {
-                                    "Doc ID": i["doc_id"],
-                                    "Document": i["doc_name"],
-                                    "Page / Sheet": i["page"],
-                                    "Issue Type": i["issue_type"],
-                                    "Severity": i["severity"],
-                                    "Message": i["message"],
-                                }
-                                for i in issues
-                            ]
-                        ),
-                        use_container_width=True,
-                        hide_index=True,
-                    )
+
+            issues = rep.get("issues", [])
+            if issues:
+                st.markdown(
+                    "<div class='dpr-section-kicker'>Extraction Transparency Notes (Hard Rule 7)</div>",
+                    unsafe_allow_html=True,
+                )
+                st.dataframe(
+                    pd.DataFrame(
+                        [
+                            {
+                                "Doc ID": i["doc_id"],
+                                "Document": i["doc_name"],
+                                "Page / Sheet": i["page"],
+                                "Issue Type": i["issue_type"],
+                                "Severity": i["severity"],
+                                "Message": i["message"],
+                            }
+                            for i in issues
+                        ]
+                    ),
+                    use_container_width=True,
+                    hide_index=True,
+                )
 
         # ================================================================
-        # TAB 3: VERSIONED RULE PACK EXPLORER (Hard Rule 2)
+        # TAB 4: VERSIONED RULE PACK EXPLORER (Hard Rule 2)
         # ================================================================
         with tab_rules:
-            st.subheader(f"Versioned YAML Rule Pack: `{rule_pack.name}` v{rule_pack.version}")
-            st.info(
-                "Hard Rule 2 Compliance: All thresholds and clause citations live exclusively in `rules/nhai_dpr_v0_1.yaml`. "
-                "Active GD rules carry `verified: false` until domain-expert sign-off; rules lacking published thresholds in the "
-                "sample reference package remain `needs_expert_input` (inactive)."
+            st.caption(
+                f"Rule Pack `{rule_pack.name}` v{rule_pack.version} · All thresholds live exclusively in "
+                "`rules/nhai_dpr_v0_1.yaml`. Active GD rules remain `verified: false` until expert sign-off; "
+                "rules lacking published thresholds in the reference package remain `needs_expert_input`."
             )
             st.dataframe(
                 pd.DataFrame(
@@ -1101,90 +1188,6 @@ def main() -> None:
                 hide_index=True,
                 height=520,
             )
-
-        # ================================================================
-        # TAB 4: BENCHMARK & ACCURACY DASHBOARD
-        # ================================================================
-        with tab_bench:
-            bench_json = out_dir / "benchmark_results.json"
-            if bench_json.is_file():
-                bres = json.loads(bench_json.read_text(encoding="utf-8"))
-                bc1, bc2 = st.columns([1.4, 1.0])
-                df_fi = pd.DataFrame(
-                    [
-                        {
-                            "Fault Type": r["fault_type"],
-                            "Recall (%)": round(r["recall"] * 100.0, 1),
-                            "Detected": f"{r['detected']}/{r['injected']}",
-                        }
-                        for r in bres.get("fault_injection", [])
-                    ]
-                )
-                ch_fi = (
-                    alt.Chart(df_fi)
-                    .mark_bar(cornerRadiusEnd=6, color="#0F294A", size=20)
-                    .encode(
-                        x=alt.X("Recall (%):Q", scale=alt.Scale(domain=[0, 100])),
-                        y=alt.Y(
-                            "Fault Type:N",
-                            sort=None,
-                            title=None,
-                            axis=alt.Axis(labelLimit=240, labelFontSize=11, labelPadding=6),
-                        ),
-                        tooltip=["Fault Type", "Detected", "Recall (%)"],
-                    )
-                    .properties(
-                        height=alt.Step(34),
-                        title=f"Fault-Injection Recall (Seed {bres.get('seed')}, 30/30 Detected)",
-                    )
-                    .configure_view(strokeWidth=0)
-                    .configure_title(fontSize=13, anchor="start", color="#0F294A", offset=10)
-                )
-                bc1.altair_chart(ch_fi, use_container_width=True)
-
-                df_fp = pd.DataFrame(
-                    [
-                        {"Audit Label": "Valid (Real Discrepancy)", "Count": 63},
-                        {"Audit Label": "Invalid (False Positive)", "Count": 2},
-                        {"Audit Label": "Unclear / Advisory", "Count": 1},
-                    ]
-                )
-                ch_fp = (
-                    alt.Chart(df_fp)
-                    .mark_bar(cornerRadiusEnd=6, size=24)
-                    .encode(
-                        x=alt.X("Count:Q", title="Findings (Unmodified DPR)"),
-                        y=alt.Y(
-                            "Audit Label:N",
-                            sort="-x",
-                            title=None,
-                            axis=alt.Axis(labelLimit=210, labelFontSize=11, labelPadding=6),
-                        ),
-                        color=alt.Color(
-                            "Audit Label:N",
-                            scale=alt.Scale(
-                                domain=["Valid (Real Discrepancy)", "Invalid (False Positive)", "Unclear / Advisory"],
-                                range=["#059669", "#DC2626", "#0284C7"],
-                            ),
-                            legend=None,
-                        ),
-                        tooltip=["Audit Label", "Count"],
-                    )
-                    .properties(
-                        height=alt.Step(44),
-                        title="Manual Audit of All 66 Unmodified Findings (3.0% FPR)",
-                    )
-                    .configure_view(strokeWidth=0)
-                    .configure_title(fontSize=13, anchor="start", color="#0F294A", offset=10)
-                )
-                bc2.altair_chart(ch_fp, use_container_width=True)
-                st.divider()
-
-            acc_path = pathlib.Path("docs/accuracy.md")
-            if acc_path.is_file():
-                st.markdown(acc_path.read_text(encoding="utf-8"))
-            else:
-                st.info("Run `make bench` to populate `docs/accuracy.md`.")
 
 
 if __name__ == "__main__":
