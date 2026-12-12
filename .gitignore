@@ -1,0 +1,33 @@
+# Confidential sample DPR data — NEVER commit
+data/*
+!data/.gitkeep
+
+# Generated outputs and local databases
+out/
+*.db
+*.sqlite
+*.sqlite3
+*.duckdb
+
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+dist/
+build/
+
+# IDE and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Environment secrets
+.env
+.env.*
