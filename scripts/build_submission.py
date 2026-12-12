@@ -456,13 +456,14 @@ def main() -> None:
     # Safety audit on the generated zip
     with zipfile.ZipFile(zip_path) as zf:
         names = zf.namelist()
-        leaked = [n for n in names if "/data/" in n and not n.endswith(".gitkeep")]
+        files = [n for n in names if not n.endswith("/")]
+        leaked = [n for n in files if "/data/" in n and not n.endswith(".gitkeep")]
         assert not leaked, f"Confidentiality guard failed! Found data files in zip: {leaked}"
 
     print(f"Generated 01_DPR_Sentinel_Concept_Note.pdf ({p_cn} pages)")
     print(f"Generated 02_DPR_Sentinel_Technical_Documentation.pdf ({p_td} pages)")
     print(f"Generated 03_DPR_Sentinel_Combined_Concept_and_TechDoc.pdf ({p_all} pages)")
-    print(f"Generated dpr-sentinel-source.zip ({len(names)} tracked files, 0 confidential data files)")
+    print(f"Generated dpr-sentinel-source.zip ({len(files)} tracked files, 0 confidential data files)")
     print(f"Copied sample outputs to {sample_out}")
 
 
