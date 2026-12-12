@@ -10,6 +10,7 @@ Outputs under out/submission/ (gitignored):
 
 from __future__ import annotations
 
+import base64
 import html
 import io
 import pathlib
@@ -231,6 +232,15 @@ def _inline_md(text: str) -> str:
     return s
 
 
+def _arch_img_tag() -> str:
+    """Rasterize the architecture SVG at 300 DPI via PyMuPDF for razor-sharp PDF output."""
+    svg_doc = pymupdf.open(stream=_ARCH_SVG.strip().encode("utf-8"), filetype="svg")
+    pix = svg_doc[0].get_pixmap(dpi=300, alpha=False)
+    png_b64 = base64.b64encode(pix.tobytes("png")).decode("ascii")
+    svg_doc.close()
+    return f'<div class="svg-wrap"><img src="data:image/png;base64,{png_b64}" width="510"/></div>'
+
+
 def _md_to_html(md_text: str, *, include_arch_svg: bool = False) -> str:
     lines = md_text.splitlines()
     out: list[str] = []
@@ -286,7 +296,7 @@ def _md_to_html(md_text: str, *, include_arch_svg: bool = False) -> str:
             title = stripped[3:].strip()
             out.append(f"<h2>{_inline_md(title)}</h2>")
             if include_arch_svg and "Solution Architecture" in title:
-                out.append(f"<div class='svg-wrap'>{_ARCH_SVG}</div>")
+                out.append(_arch_img_tag())
             i += 1
             continue
         if stripped.startswith("### "):
@@ -336,7 +346,7 @@ def _render_html_to_pdf(
     doc_subtitle: str,
 ) -> int:
     dest.parent.mkdir(parents=True, exist_ok=True)
-    full_html = f"""
+    header_html = f"""
     <html>
     <head><meta charset="utf-8"><style>{_CSS}</style></head>
     <body>
@@ -355,28 +365,62 @@ def _render_html_to_pdf(
           <td><div class="kpi-num">488.9 p/m</div><div class="kpi-lbl">Ingestion · 0.13s Validate</div></td>
         </tr>
       </table>
+    </body>
+    </html>
+    """
+    body_html = f"""
+    <html>
+    <head><meta charset="utf-8"><style>{_CSS}</style></head>
+    <body>
       {html_body}
     </body>
     </html>
     """
-    story = pymupdf.Story(html=full_html)
+    header_story = pymupdf.Story(html=header_html)
+    body_story = pymupdf.Story(html=body_html)
     mediabox = pymupdf.paper_rect("a4")
-    where = mediabox + (42, 42, -42, -48)
 
     buf = io.BytesIO()
     writer = pymupdf.DocumentWriter(buf)
-    more = 1
+
+    # Page 1: render dedicated header story first, then body below it (eliminates any page-2 CSS bleed)
+    dev = writer.begin_page(mediabox)
+    header_rect = mediabox + (42, 38, -42, -520)
+    _, hdr_filled = header_story.place(header_rect)
+    header_story.draw(dev)
+
+    body_p1_rect = pymupdf.Rect(42, float(hdr_filled[3]) + 6.0, mediabox.width - 42, mediabox.height - 48)
+    more, _ = body_story.place(body_p1_rect)
+    body_story.draw(dev)
+    writer.end_page()
+
+    # Pages 2..N: clean top margin below subtle running header
+    body_next_rect = mediabox + (42, 48, -42, -48)
     while more:
         dev = writer.begin_page(mediabox)
-        more, _ = story.place(where)
-        story.draw(dev)
+        more, _ = body_story.place(body_next_rect)
+        body_story.draw(dev)
         writer.end_page()
     writer.close()
 
-    # Stamp crisp running footer with page numbers and save directly to final dest
+    # Stamp crisp running header (pages 2+) and footer (all pages)
     doc = pymupdf.open(stream=buf.getvalue(), filetype="pdf")
     total = len(doc)
     for idx, page in enumerate(doc, start=1):
+        if idx > 1:
+            page.insert_text(
+                (42, 27),
+                doc_title,
+                fontsize=7.5,
+                color=(0.39, 0.45, 0.55),
+            )
+            page.insert_text(
+                (page.rect.width - 178, 27),
+                "NHAI Innovation Hackathon 8.0",
+                fontsize=7.5,
+                color=(0.39, 0.45, 0.55),
+            )
+            page.draw_line((42, 33), (page.rect.width - 42, 33), color=(0.85, 0.88, 0.92), width=0.5)
         y = page.rect.height - 26
         page.draw_line((42, y - 6), (page.rect.width - 42, y - 6), color=(0.8, 0.84, 0.88), width=0.6)
         page.insert_text(
