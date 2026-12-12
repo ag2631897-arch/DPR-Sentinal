@@ -11,6 +11,7 @@ Outputs under out/submission/ (gitignored):
 from __future__ import annotations
 
 import html
+import io
 import pathlib
 import re
 import shutil
@@ -362,8 +363,8 @@ def _render_html_to_pdf(
     mediabox = pymupdf.paper_rect("a4")
     where = mediabox + (42, 42, -42, -48)
 
-    raw_tmp = dest.with_suffix(".raw.pdf")
-    writer = pymupdf.DocumentWriter(str(raw_tmp))
+    buf = io.BytesIO()
+    writer = pymupdf.DocumentWriter(buf)
     more = 1
     while more:
         dev = writer.begin_page(mediabox)
@@ -373,7 +374,7 @@ def _render_html_to_pdf(
     writer.close()
 
     # Stamp crisp running footer with page numbers and save directly to final dest
-    doc = pymupdf.open(raw_tmp)
+    doc = pymupdf.open(stream=buf.getvalue(), filetype="pdf")
     total = len(doc)
     for idx, page in enumerate(doc, start=1):
         y = page.rect.height - 26
@@ -392,7 +393,6 @@ def _render_html_to_pdf(
         )
     doc.save(str(dest), deflate=True)
     doc.close()
-    raw_tmp.unlink(missing_ok=True)
     return total
 
 
