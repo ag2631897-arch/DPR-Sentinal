@@ -17,6 +17,7 @@ from dprsentinel.store.db import CanonicalStore
 
 _EXCEL_ERRORS = {"#REF!", "#VALUE!", "#N/A", "#DIV/0!", "#NAME?", "#NUM!", "#NULL!"}
 _TOTAL_RE = re.compile(r"\b(?:total|sub\s*-?\s*total|grand\s*total|say\s*rs|carry\s*over|c/o)\b", re.I)
+_NON_COST_TOTAL_RE = re.compile(r"\b(?:total\s+(?:area|length|qty|quantity|weight|volume|nos)|per\s*sq|cost\s*per)\b", re.I)
 
 
 def _find_header_row(
@@ -177,9 +178,9 @@ def extract_boq(
                     )
                     continue
 
-                # Check subtotal / total rows
+                # Check subtotal / total rows (excluding non-monetary totals such as "Total Area :")
                 row_label = " ".join(c.text for c in cols.values() if safe_float(c.text) is None)
-                if _TOTAL_RE.search(row_label) and amt_val is not None:
+                if _TOTAL_RE.search(row_label) and not _NON_COST_TOTAL_RE.search(row_label) and amt_val is not None:
                     seq += 1
                     records.append(
                         {
@@ -230,8 +231,8 @@ def extract_boq(
                         )
                     continue
 
-                # Standard abstract line item: must have description + numeric qty, rate, amount
-                if desc_text and qty_val is not None and rate_val is not None and amt_val is not None:
+                # Standard abstract line item: must have non-numeric description + numeric qty, rate, amount
+                if desc_text and not desc_text.strip().isdigit() and len(desc_text.strip()) >= 3 and qty_val is not None and rate_val is not None and amt_val is not None:
                     # Sometimes item code appears on the row immediately below (e.g. "Item No. 3.16")
                     item_code = code_c.text if code_c else None
                     if not item_code:

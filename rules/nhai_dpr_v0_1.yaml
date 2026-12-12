@@ -1,0 +1,409 @@
+# DPR-Sentinel Versioned Validation Rule Pack
+# Hard Rule 2: Thresholds and clause references live ONLY here.
+# Every GD rule defaults to verified: false until signed off by a highway domain expert.
+# Rules whose reference thresholds are absent from ./data/ MUST remain status: needs_expert_input.
+
+rule_pack_name: nhai_dpr_core
+rule_pack_version: "0.1.0"
+
+rules:
+  # ============================================================
+  # CH — Chainage Integrity
+  # ============================================================
+  - id: CH-001
+    family: CH
+    category: chainage_integrity
+    description: Chainage unparseable, ambiguous format, or Excel error token in chainage column
+    base_severity: Minor
+    source: ""
+    clause: ""
+    verified: false
+    status: active
+    params: {}
+
+  - id: CH-002
+    family: CH
+    category: chainage_integrity
+    description: Non-monotonic or overlapping chainages in an ordered schedule
+    base_severity: Major
+    source: ""
+    clause: ""
+    verified: false
+    status: active
+    params:
+      overlap_tolerance_m: 1.0
+
+  - id: CH-003
+    family: CH
+    category: chainage_integrity
+    description: Structure or section chainage outside project design start/end limits
+    base_severity: Critical
+    source: ""
+    clause: ""
+    verified: false
+    status: active
+    params:
+      limit_buffer_m: 5.0
+
+  - id: CH-004
+    family: CH
+    category: chainage_integrity
+    description: Sum of section lengths differs from project or stated total length beyond tolerance
+    base_severity: Major
+    source: ""
+    clause: ""
+    verified: false
+    status: active
+    params:
+      length_tolerance_m: 10.0
+      row_length_tolerance_m: 1.0
+
+  - id: CH-005
+    family: CH
+    category: chainage_integrity
+    description: Unexplained gap between consecutive sections in an ordered chainage schedule
+    base_severity: Major
+    source: ""
+    clause: ""
+    verified: false
+    status: active
+    params:
+      gap_tolerance_m: 1.0
+
+  # ============================================================
+  # XD — Cross-Document Consistency
+  # ============================================================
+  - id: XD-001
+    family: XD
+    category: cross_document_consistency
+    description: Structure present in one document has no matched counterpart in another
+    base_severity: Critical
+    source: ""
+    clause: ""
+    verified: false
+    status: active
+    params: {}
+
+  - id: XD-002
+    family: XD
+    category: cross_document_consistency
+    description: Structure type mismatch for matched structures across documents
+    base_severity: Major
+    source: ""
+    clause: ""
+    verified: false
+    status: active
+    params: {}
+
+  - id: XD-003
+    family: XD
+    category: cross_document_consistency
+    description: Chainage mismatch for matched structures beyond tolerance
+    base_severity: Minor
+    source: ""
+    clause: ""
+    verified: false
+    status: active
+    params:
+      equal_m: 1.0
+      minor_max_m: 10.0
+
+  - id: XD-004
+    family: XD
+    category: cross_document_consistency
+    description: Dimension or skew mismatch (span, length, width, clearance, skew) for matched structures
+    base_severity: Major
+    source: ""
+    clause: ""
+    verified: false
+    status: active
+    params:
+      equal_rel: 0.01
+      minor_max_rel: 0.05
+      skew_tolerance_deg: 1.0
+
+  - id: XD-005
+    family: XD
+    category: cross_document_consistency
+    description: Structure count mismatch between summary tables and schedule rows or across summaries
+    base_severity: Major
+    source: ""
+    clause: ""
+    verified: false
+    status: active
+    params: {}
+
+  - id: XD-006
+    family: XD
+    category: cross_document_consistency
+    description: Project-level parameter or governing manual differs across chapters or documents
+    base_severity: Major
+    source: ""
+    clause: ""
+    verified: false
+    status: active
+    params:
+      length_tolerance_m: 1.0
+
+  # ============================================================
+  # BQ — BOQ Arithmetic & Quantity Consistency
+  # ============================================================
+  - id: BQ-001
+    family: BQ
+    category: boq_validation
+    description: BOQ quantity x rate != amount beyond rounding tolerance, or broken Excel formula (#REF!/#VALUE!)
+    base_severity: Major
+    source: ""
+    clause: ""
+    verified: false
+    status: active
+    params:
+      abs_tolerance: 0.01
+      rel_tolerance: 0.0005
+
+  - id: BQ-002
+    family: BQ
+    category: boq_validation
+    description: BOQ sheet subtotal or total does not equal sum of its constituent line items
+    base_severity: Critical
+    source: ""
+    clause: ""
+    verified: false
+    status: active
+    params:
+      abs_tolerance: 5.0
+      rel_tolerance: 0.0005
+
+  - id: BQ-003
+    family: BQ
+    category: boq_validation
+    description: Duplicate BOQ item with same code, description, and sheet/location
+    base_severity: Major
+    source: ""
+    clause: ""
+    verified: false
+    status: active
+    params: {}
+
+  - id: BQ-004
+    family: BQ
+    category: boq_validation
+    description: BOQ structure count inconsistent with technical schedule count
+    base_severity: Major
+    source: ""
+    clause: ""
+    verified: false
+    status: active
+    params: {}
+
+  - id: BQ-005
+    family: BQ
+    category: boq_validation
+    description: Unit inconsistent for the same BOQ item code across sheets
+    base_severity: Minor
+    source: ""
+    clause: ""
+    verified: false
+    status: active
+    params: {}
+
+  - id: BQ-006
+    family: BQ
+    category: boq_validation
+    description: BOQ item code absent from reference Schedule of Rates list
+    base_severity: Advisory
+    source: ""
+    clause: ""
+    verified: false
+    status: needs_expert_input
+    params:
+      note: "No external SOR reference code list provided in sample package; inactive until supplied."
+
+  # ============================================================
+  # CP — Completeness & Extraction Verification
+  # ============================================================
+  - id: CP-001
+    family: CP
+    category: completeness
+    description: Mandatory field empty in technical schedule row (e.g. span arrangement or chainage)
+    base_severity: Minor
+    source: ""
+    clause: ""
+    verified: false
+    status: active
+    params:
+      types_requiring_span:
+        - major_bridge
+        - minor_bridge
+        - box_culvert
+        - pipe_culvert
+        - slab_culvert
+        - vup
+        - lvup
+        - svup
+        - pup
+        - flyover
+
+  - id: CP-002
+    family: CP
+    category: completeness
+    description: Expected DPR schedule or report role missing from submitted package
+    base_severity: Major
+    source: ""
+    clause: ""
+    verified: false
+    status: active
+    params:
+      expected_roles:
+        - schedule_a
+        - schedule_b
+        - schedule_c
+        - schedule_d
+        - main_report
+        - boq
+
+  - id: CP-003
+    family: CP
+    category: completeness
+    description: Structures in technical schedule lack explicit drawing/GAD reference numbers
+    base_severity: Advisory
+    source: ""
+    clause: ""
+    verified: false
+    status: active
+    params: {}
+
+  # ============================================================
+  # GD — Geometric & Cross-Section Code Compliance
+  # Thresholds strictly sourced from ./data/ reference clauses; verified: false until expert sign-off.
+  # ============================================================
+  - id: GD-001
+    family: GD
+    category: code_compliance
+    description: Minimum horizontal curve radius vs design speed
+    base_severity: Critical
+    source: "IRC:SP:84-2019"
+    clause: "Section 2 (minimum radius table not printed in sample reference package)"
+    verified: false
+    status: needs_expert_input
+    params:
+      note: "Hard Rule 2: minimum radius table by speed is not explicitly printed in sample DPR files; awaiting domain expert input."
+
+  - id: GD-002
+    family: GD
+    category: code_compliance
+    description: Carriageway, paved shoulder, median, and service/slip road width compliance
+    base_severity: Critical
+    source: "IRC:SP:84-2019 / IRC-119:2015 (Schedule B Clauses 1.1, 1.2, 2.5.5, 2.8.2)"
+    clause: "Schedule B Cl. 1.1.1-1.1.2, Cl. 1.2.1 (IRC-119:2015 Cl. 5.9), Cl. 2.5.5 (IRC:SP:84-2019 Cl. 2.6), Cl. 2.8.2"
+    verified: false
+    status: active
+    params:
+      carriageway_open_min_m: 18.0
+      carriageway_builtup_min_m: 20.0
+      paved_shoulder_min_m: 1.5
+      median_min_m: 1.61
+      service_road_min_m: 5.5
+      service_road_max_m: 12.0
+
+  - id: GD-003
+    family: GD
+    category: code_compliance
+    description: Right of Way (ROW) width vs minimum for facility type
+    base_severity: Major
+    source: "IRC:SP:84-2019"
+    clause: "Clause 2.3 / Schedule D Deviation #5 (PROW as per Schedule B; statutory min table not printed in sample)"
+    verified: false
+    status: needs_expert_input
+    params:
+      note: "Hard Rule 2: awaiting expert-verified minimum ROW threshold by terrain/facility type."
+
+  - id: GD-004
+    family: GD
+    category: code_compliance
+    description: Culvert minimum span or vent opening
+    base_severity: Major
+    source: "IRC:SP:84-2019"
+    clause: "Clause 7.3 (minimum vent threshold not printed in sample reference package)"
+    verified: false
+    status: needs_expert_input
+    params:
+      note: "Hard Rule 2: awaiting expert-verified minimum culvert span/vent threshold."
+
+  - id: GD-005
+    family: GD
+    category: code_compliance
+    description: Minimum vertical and horizontal clearance at vehicular underpasses (VUP/LVUP/SVUP)
+    base_severity: Critical
+    source: "IRC:SP:84-2019 (Schedule B Clause 2.6.2)"
+    clause: "Clause 2.10.2 of IRC:SP:84-2019 (reproduced in Schedule B Clause 2.6.2)"
+    verified: false
+    status: active
+    params:
+      min_clearances:
+        vup:
+          vertical_m: 5.50
+          horizontal_m: 20.00
+        lvup:
+          vertical_m: 4.00
+          horizontal_m: 12.00
+        svup:
+          vertical_m: 4.00
+          horizontal_m: 7.00
+
+  - id: GD-006
+    family: GD
+    category: code_compliance
+    description: Maximum superelevation (e%) limit on horizontal curves
+    base_severity: Critical
+    source: "Curve Reports REF1 Formula e% / IRC:SP:84-2019"
+    clause: "Curve Reports Sheet 'REF1' Formula e% cap (7% plain/rolling terrain)"
+    verified: false
+    status: active
+    params:
+      max_superelevation_pct: 7.0
+
+  - id: GD-007
+    family: GD
+    category: code_compliance
+    description: Maximum longitudinal gradient vs terrain type
+    base_severity: Critical
+    source: "IRC:SP:84-2019"
+    clause: "Section 2 (maximum gradient table not printed in sample reference package)"
+    verified: false
+    status: needs_expert_input
+    params:
+      note: "Hard Rule 2: maximum gradient table is not explicitly printed in sample DPR files; awaiting domain expert input."
+
+  - id: GD-008
+    family: GD
+    category: code_compliance
+    description: Vertical curve minimum K-value for Intermediate Sight Distance (Crest) and Headlight Sight Distance (Sag)
+    base_severity: Critical
+    source: "IRC:SP:84-2019 (Schedule B Cl. 2.1, Schedule D Dev. #7, Curve Reports 'K Values' sheet)"
+    clause: "Schedule B Cl. 2.1 / Schedule D Dev. #7 (ISD mandatory); Curve Reports Sheet 'K Values'"
+    verified: false
+    status: active
+    params:
+      crest_isd_min_k:
+        "20": 1.7
+        "25": 2.6
+        "30": 3.8
+        "35": 6.7
+        "40": 8.4
+        "50": 15.0
+        "60": 26.7
+        "65": 33.8
+        "80": 70.4
+        "100": 135.0
+      sag_hsd_min_k:
+        "20": 1.8
+        "25": 2.6
+        "30": 3.5
+        "35": 5.5
+        "40": 6.6
+        "50": 10.0
+        "60": 14.9
+        "65": 17.4
+        "80": 27.9
+        "100": 41.5
