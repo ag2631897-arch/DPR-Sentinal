@@ -19,7 +19,7 @@
 - [x] M4 — Cross-document matcher
 - [x] M5 — Rule engine and rules (`CH`, `XD`, `BQ`, `CP`, `GD`)
 - [x] M6 — Observations, severity, and grounding check
-- [ ] M7 — Streamlit Review UI & exports (XLSX/JSON)
+- [x] M7 — Streamlit Review UI & exports (XLSX/JSON)
 - [ ] M8 — Fault-injection benchmark & accuracy report
 - [ ] M9 — Docs and packaging (`make demo` from clean checkout)
 
