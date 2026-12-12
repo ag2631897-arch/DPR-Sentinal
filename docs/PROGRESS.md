@@ -20,8 +20,16 @@
 - [x] M5 — Rule engine and rules (`CH`, `XD`, `BQ`, `CP`, `GD`)
 - [x] M6 — Observations, severity, and grounding check
 - [x] M7 — Streamlit Review UI & exports (XLSX/JSON)
-- [ ] M8 — Fault-injection benchmark & accuracy report
-- [ ] M9 — Docs and packaging (`make demo` from clean checkout)
+- [x] M8 — Fault-injection benchmark & accuracy report
+- [x] M9 — Docs and packaging (`make demo` from clean checkout)
+
+## M3–M9 Summary
+- **M3:** Deterministic PDF/Excel extractors (492 structures, 27 summaries, 69 project params, 305 TCS sections, 253 BOQ items, 247 alignment curves); 100% precision/recall on 32-row synthetic gold set and 100% recall on 38-row real sample Gate G2 spot-check.
+- **M4:** Windowed Hungarian matcher (`scipy.optimize.linear_sum_assignment`) with same-basis enforcement (`schedule_b <-> main_report` 35/35 matched, `schedule_b <-> boq` 176 matched / 3 ambiguous / 6 unmatched).
+- **M5–M6:** Versioned YAML rule pack (`rules/nhai_dpr_v0_1.yaml`), 5 rule families (`CH`, `XD`, `BQ`, `CP`, `GD`), strict Findings Schema v1.0, grounding check (0/66 ungrounded warnings), pluggable `LLM_MODE=none` default, and XLSX/JSON exporters with persistent Hard Rule 6 banner.
+- **M7:** Streamlit Officer Review Workbench (`src/dprsentinel/ui/app.py`) with side-by-side PDF bbox highlights, Excel row context tables, Accept/Reject/Edit persistence, and live report exports.
+- **M8:** Seeded fault-injection benchmark (`seed=20261212`, 30/30 recall across 6 fault categories), full manual audit of all 66 unmodified findings (63 valid, 2 invalid = 3.0% FPR, 1 advisory), and measured throughput (488.88 pages/min ingestion, 0.13 s validation) written to `docs/accuracy.md`.
+- **M9:** Finalized `docs/CONCEPT_NOTE_AND_TECHNICAL_DOCUMENTATION.md`, `docs/ARCHITECTURE.md`, `docs/DEMO.md`, `README.md`, `Dockerfile`, and clean-checkout verification.
 
 ## M1–M2 Summary
 - Implemented `src/dprsentinel/schemas.py` enforcing Findings Schema v1.0 contract (Hard Rules 1, 2, 6, 8).
