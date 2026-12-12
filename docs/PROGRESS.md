@@ -16,7 +16,7 @@
 - [x] M1 — Ingestion and provenance
 - [x] M2 — Normalization library
 - [x] M3 — Extraction & gold evaluation
-- [ ] M4 — Cross-document matcher
+- [x] M4 — Cross-document matcher
 - [ ] M5 — Rule engine and rules (`CH`, `XD`, `BQ`, `CP`, `GD`)
 - [ ] M6 — Observations, severity, and grounding check
 - [ ] M7 — Streamlit Review UI & exports (XLSX/JSON)

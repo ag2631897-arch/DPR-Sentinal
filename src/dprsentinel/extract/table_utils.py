@@ -180,6 +180,50 @@ def _collapse_empty_columns(grid: list[list[CellInfo]]) -> list[list[CellInfo]]:
     return [[row[c] for c in keep_cols] for row in grid]
 
 
+def _merge_shifted_complementary_columns(
+    header_rows: list[list[CellInfo]],
+    data_rows: list[list[CellInfo]],
+) -> tuple[list[str], list[list[CellInfo]]]:
+    """Merge adjacent complementary column pairs caused by slightly misaligned Word cell borders."""
+    n_cols = len(header_rows[0]) if header_rows else (len(data_rows[0]) if data_rows else 0)
+    raw_headers = [
+        " ".join(hr[c].text.strip() for hr in header_rows if hr[c].text.strip())
+        for c in range(n_cols)
+    ]
+    if not header_rows or not data_rows or n_cols < 2:
+        return raw_headers, data_rows
+
+    col_has_data = [any(r[c].text.strip() != "" for r in data_rows) for c in range(n_cols)]
+    merged_headers: list[str] = []
+    merged_col_groups: list[list[int]] = []
+    c = 0
+    while c < n_cols:
+        if c + 1 < n_cols:
+            h0, d0 = bool(raw_headers[c]), col_has_data[c]
+            h1, d1 = bool(raw_headers[c + 1]), col_has_data[c + 1]
+            # Complementary pair: (data-only, header-only) OR (header-only, data-only)
+            if (not h0 and d0 and h1 and not d1) or (h0 and not d0 and not h1 and d1):
+                merged_headers.append(raw_headers[c] or raw_headers[c + 1])
+                merged_col_groups.append([c, c + 1])
+                c += 2
+                continue
+        merged_headers.append(raw_headers[c])
+        merged_col_groups.append([c])
+        c += 1
+
+    new_rows: list[list[CellInfo]] = []
+    for r in data_rows:
+        new_r: list[CellInfo] = []
+        for grp in merged_col_groups:
+            if len(grp) == 1:
+                new_r.append(r[grp[0]])
+            else:
+                c0, c1 = r[grp[0]], r[grp[1]]
+                new_r.append(c0 if c0.text.strip() else c1)
+        new_rows.append(new_r)
+    return merged_headers, new_rows
+
+
 def _extract_heading_lines(block_text: str) -> list[str]:
     out = []
     raw_lines = [" ".join(ln.strip().split()) for ln in block_text.splitlines() if ln.strip()]
@@ -330,11 +374,8 @@ def reconstruct_pdf_tables(
             header_rows = grid[:first_data_idx]
             data_rows = grid[first_data_idx:]
 
-        n_cols = len(grid[0])
-        headers: list[str] = []
-        for c_i in range(n_cols):
-            parts = [hr[c_i].text.strip() for hr in header_rows if hr[c_i].text.strip()]
-            headers.append(" ".join(parts))
+        headers, data_rows = _merge_shifted_complementary_columns(header_rows, data_rows)
+        n_cols = len(headers)
 
         # Carry forward headers from previous table on previous page if this table has 0 header rows
         # (classic multi-page continuation table like TCS Schedule p2-p5)

@@ -9,6 +9,7 @@ import sys
 
 from dprsentinel.extract import run_extraction
 from dprsentinel.ingest.pipeline import ingest_directory
+from dprsentinel.match import run_matching
 from dprsentinel.store.db import CanonicalStore
 
 
@@ -24,6 +25,7 @@ def _cmd_ingest(args: argparse.Namespace) -> int:
             profile_name=args.profile,
         )
         extracted = run_extraction(store, profile_name=args.profile)
+        matched = run_matching(store)
     print(
         json.dumps(
             {
@@ -31,6 +33,7 @@ def _cmd_ingest(args: argparse.Namespace) -> int:
                 "total_pages_or_sheets": report["total_pages_or_sheets"],
                 "total_elements": report["total_elements"],
                 "extracted": extracted,
+                "matched": matched,
                 "issues_count": report["issues_count"],
                 "elapsed_seconds": report["elapsed_seconds"],
                 "throughput_pages_per_min": report["throughput_pages_per_min"],

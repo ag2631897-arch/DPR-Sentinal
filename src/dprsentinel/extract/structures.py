@@ -191,19 +191,28 @@ def _extract_summary_counts_from_table(
     return out, seq
 
 
-def _reconstruct_row_span(row: list[CellInfo], span_cols: list[int]) -> tuple[str | None, list[CellInfo]]:
-    """Combine single or split span columns (e.g., ['1', 'x', '3.0'] -> '1 x 3.0')."""
+def _reconstruct_row_span(
+    row: list[CellInfo],
+    span_cols: list[int],
+    exclude_cols: set[int] | None = None,
+) -> tuple[str | None, list[CellInfo]]:
+    """Combine single or split span columns (e.g., ['4', 'x', '8.0'] -> '4 x 8.0')."""
     if not span_cols:
         return None, []
-    cells = [row[i] for i in span_cols if i < len(row) and row[i].text.strip()]
+    cells = [row[i] for i in sorted(set(span_cols)) if i < len(row) and row[i].text.strip()]
     if not cells:
         return None, []
     joined = " ".join(c.text.strip() for c in cells)
-    # Clean artifacts like "1 x 3.0 m"
     if re.search(r"\d+\s*[xX×*]\s*\d+", joined):
         return joined, cells
-    # Fallback: scan entire row for an explicit N x M span token
-    for c in row:
+    # If two numeric tokens came from split (Nos., Span) columns without an explicit 'x' cell
+    if len(cells) == 2 and safe_float(cells[0].text) is not None and safe_float(cells[1].text) is not None:
+        return f"{cells[0].text.strip()} x {cells[1].text.strip()}", cells
+    # Fallback: scan non-excluded row cells for an explicit N x M span token
+    skip = exclude_cols or set()
+    for idx, c in enumerate(row):
+        if idx in skip:
+            continue
         if re.search(r"\b\d+\s*[xX×*]\s*\d+(?:\.\d+)?", c.text):
             return c.text.strip(), [c]
     return joined, cells
@@ -254,11 +263,16 @@ def _extract_structures_from_pdf_table(
         elif any(k in h for k in ("type of structure", "culvert type", "fob type", "structure type")) and type_col is None:
             type_col = idx
         elif any(k in h for k in ("span", "opening", "vent", "nos.", "size")):
-            if "clear vent" in h or "total length" in h or "proposed length" in h or "span length" in h:
+            prev_is_x = idx > 0 and hdr_lows[idx - 1].strip() in {"x", "×"}
+            if (not prev_is_x) and (
+                "clear vent" in h or "total length" in h or "proposed length" in h or ("span length" in h and "nos" not in h)
+            ):
                 if len_col is None:
                     len_col = idx
             else:
                 span_cols.append(idx)
+        elif h.strip() in {"x", "×"} and span_cols:
+            span_cols.append(idx)
         elif "vertical clearance" in h or "min. vertical" in h:
             vclr_col = idx
         elif "horizontal clearance" in h:
@@ -274,11 +288,14 @@ def _extract_structures_from_pdf_table(
         elif any(k in h for k in ("remark", "proposal", "new/", "reconstruct")) and prop_col is None:
             prop_col = idx
 
-    # Also include adjacent split span columns (e.g. col after 'span' containing 'x' or numbers)
+    # Include any intermediate split span columns (e.g., 'x' between Nos. and Span)
     if span_cols:
+        for mid in range(min(span_cols), max(span_cols) + 1):
+            if mid not in span_cols and mid not in width_cols:
+                span_cols.append(mid)
         last_sp = max(span_cols)
         for extra in range(last_sp + 1, min(len(hdr_lows), last_sp + 3)):
-            if extra not in (vclr_col, hclr_col, skew_col, width_col, len_col, prop_col) and hdr_lows[extra] in {"", "x", "m", "(m)"}:
+            if extra not in (vclr_col, hclr_col, skew_col, len_col, prop_col) and extra not in width_cols and hdr_lows[extra] in {"", "x", "m", "(m)"}:
                 span_cols.append(extra)
 
     # Determine chainage basis from column header + document role
@@ -351,8 +368,8 @@ def _extract_structures_from_pdf_table(
             canon_type = "canal_syphon"
             family = "culvert"
 
-        # Span arrangement
-        raw_span, span_cells = _reconstruct_row_span(row, span_cols)
+        # Span arrangement (exclude width columns from fallback scan!)
+        raw_span, span_cells = _reconstruct_row_span(row, span_cols, exclude_cols=set(width_cols))
         span_res = parse_span_arrangement(raw_span) if raw_span else None
 
         # Width (handles twin-deck notation '2 x 11.1' and LHS+RHS split columns)
