@@ -15,7 +15,7 @@
 - [x] Phase 0 — Data Inventory (`docs/data_inventory.md`)
 - [x] M1 — Ingestion and provenance
 - [x] M2 — Normalization library
-- [ ] M3 — Extraction & gold evaluation
+- [x] M3 — Extraction & gold evaluation
 - [ ] M4 — Cross-document matcher
 - [ ] M5 — Rule engine and rules (`CH`, `XD`, `BQ`, `CP`, `GD`)
 - [ ] M6 — Observations, severity, and grounding check

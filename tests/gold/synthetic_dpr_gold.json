@@ -1,0 +1,41 @@
+{
+  "description": "Synthetic 32-row labelled gold set for M3 extraction field-level precision/recall evaluation (zero confidential sample DPR data).",
+  "project_params": [
+    {"param_name": "design_start_chainage_m", "value_num": 10000.0},
+    {"param_name": "design_end_chainage_m", "value_num": 55000.0},
+    {"param_name": "design_speed_kmph", "value_num": 100.0},
+    {"param_name": "carriageway_width_open_m", "value_num": 18.0}
+  ],
+  "structures": [
+    {"serial_no": "1", "structure_type": "vup", "chainage_m": 12450.0, "span_arrangement": "1x20", "width_m": 22.5, "vertical_clearance_m": 5.5},
+    {"serial_no": "2", "structure_type": "vup", "chainage_m": 16800.0, "span_arrangement": "1x20", "width_m": 22.5, "vertical_clearance_m": 5.5},
+    {"serial_no": "3", "structure_type": "vup", "chainage_m": 24120.0, "span_arrangement": "1x20", "width_m": 22.5, "vertical_clearance_m": 5.5},
+    {"serial_no": "4", "structure_type": "vup", "chainage_m": 31500.0, "span_arrangement": "1x20", "width_m": 22.5, "vertical_clearance_m": 5.5},
+    {"serial_no": "5", "structure_type": "vup", "chainage_m": 42750.0, "span_arrangement": "1x20", "width_m": 22.5, "vertical_clearance_m": 5.5},
+    {"serial_no": "1", "structure_type": "lvup", "chainage_m": 14200.0, "span_arrangement": "1x12", "width_m": 22.5, "vertical_clearance_m": 4.0},
+    {"serial_no": "2", "structure_type": "lvup", "chainage_m": 19350.0, "span_arrangement": "1x12", "width_m": 22.5, "vertical_clearance_m": 4.0},
+    {"serial_no": "3", "structure_type": "lvup", "chainage_m": 27640.0, "span_arrangement": "1x12", "width_m": 22.5, "vertical_clearance_m": 4.0},
+    {"serial_no": "4", "structure_type": "lvup", "chainage_m": 36910.0, "span_arrangement": "1x12", "width_m": 22.5, "vertical_clearance_m": 4.0},
+    {"serial_no": "5", "structure_type": "lvup", "chainage_m": 48200.0, "span_arrangement": "1x12", "width_m": 22.5, "vertical_clearance_m": 4.0},
+    {"serial_no": "1", "structure_type": "minor_bridge", "chainage_m": 11520.0, "span_arrangement": "2x10", "width_m": 23.0, "vertical_clearance_m": null},
+    {"serial_no": "2", "structure_type": "minor_bridge", "chainage_m": 18110.0, "span_arrangement": "3x12", "width_m": 23.0, "vertical_clearance_m": null},
+    {"serial_no": "3", "structure_type": "minor_bridge", "chainage_m": 26400.0, "span_arrangement": "2x15", "width_m": 23.0, "vertical_clearance_m": null},
+    {"serial_no": "4", "structure_type": "minor_bridge", "chainage_m": 38900.0, "span_arrangement": "4x8", "width_m": 23.0, "vertical_clearance_m": null},
+    {"serial_no": "5", "structure_type": "minor_bridge", "chainage_m": 51250.0, "span_arrangement": "2x12", "width_m": 23.0, "vertical_clearance_m": null},
+    {"serial_no": "1", "structure_type": "major_bridge", "chainage_m": 21700.0, "span_arrangement": "3x30", "width_m": 25.5, "vertical_clearance_m": null},
+    {"serial_no": "2", "structure_type": "major_bridge", "chainage_m": 45300.0, "span_arrangement": "4x35", "width_m": 25.5, "vertical_clearance_m": null},
+    {"serial_no": "1", "structure_type": "box_culvert", "chainage_m": 10850.0, "span_arrangement": "1x3", "width_m": null, "vertical_clearance_m": 3.0},
+    {"serial_no": "2", "structure_type": "box_culvert", "chainage_m": 29450.0, "span_arrangement": "2x4", "width_m": null, "vertical_clearance_m": 3.0},
+    {"serial_no": "3", "structure_type": "box_culvert", "chainage_m": 53100.0, "span_arrangement": "1x4", "width_m": null, "vertical_clearance_m": 4.0}
+  ],
+  "boq_items": [
+    {"item_code": "2.3", "quantity": 45.5, "rate": 41000.0, "amount": 1865500.0, "canonical_unit": "sq.m"},
+    {"item_code": "3.6", "quantity": 120000.0, "rate": 42.5, "amount": 5100000.0, "canonical_unit": "cu.m"},
+    {"item_code": "3.7", "quantity": 85000.0, "rate": 72.0, "amount": 6120000.0, "canonical_unit": "cu.m"},
+    {"item_code": "3.16", "quantity": 95000.0, "rate": 148.0, "amount": 14060000.0, "canonical_unit": "cu.m"},
+    {"item_code": "3.18", "quantity": 64000.0, "rate": 168.0, "amount": 10752000.0, "canonical_unit": "cu.m"},
+    {"item_code": "4.1", "quantity": 32500.0, "rate": 1800.0, "amount": 58500000.0, "canonical_unit": "cu.m"},
+    {"item_code": "5.1", "quantity": 18000.0, "rate": 2450.0, "amount": 44100000.0, "canonical_unit": "cu.m"},
+    {"item_code": "7.5", "quantity": 210000.0, "rate": 152.0, "amount": 31920000.0, "canonical_unit": "sq.m"}
+  ]
+}

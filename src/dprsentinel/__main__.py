@@ -7,6 +7,7 @@ import json
 import pathlib
 import sys
 
+from dprsentinel.extract import run_extraction
 from dprsentinel.ingest.pipeline import ingest_directory
 from dprsentinel.store.db import CanonicalStore
 
@@ -22,12 +23,14 @@ def _cmd_ingest(args: argparse.Namespace) -> int:
             out_dir=out_dir,
             profile_name=args.profile,
         )
+        extracted = run_extraction(store, profile_name=args.profile)
     print(
         json.dumps(
             {
                 "documents_ingested": report["documents_ingested"],
                 "total_pages_or_sheets": report["total_pages_or_sheets"],
                 "total_elements": report["total_elements"],
+                "extracted": extracted,
                 "issues_count": report["issues_count"],
                 "elapsed_seconds": report["elapsed_seconds"],
                 "throughput_pages_per_min": report["throughput_pages_per_min"],
