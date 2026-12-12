@@ -50,7 +50,7 @@ _CUSTOM_CSS = """
 <style>
 /* Clean institutional layout & spacing */
 .block-container {
-    padding-top: 1.1rem !important;
+    padding-top: 2.8rem !important;
     padding-bottom: 2.5rem !important;
     max-width: 1460px;
 }
@@ -255,6 +255,57 @@ button[data-baseweb="tab"] {
     font-weight: 600 !important;
     font-size: 0.92rem !important;
 }
+/* Excel provenance mini-grid */
+.dpr-xls-wrap {
+    overflow-x: auto;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    background: #FFFFFF;
+    margin-top: 4px;
+}
+.dpr-xls-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.80rem;
+    font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+.dpr-xls-tbl th {
+    background: #F1F5F9;
+    color: #334155;
+    font-weight: 700;
+    padding: 5px 8px;
+    border-bottom: 1px solid #CBD5E1;
+    border-right: 1px solid #E2E8F0;
+    text-align: left;
+    white-space: nowrap;
+}
+.dpr-xls-tbl td {
+    padding: 5px 8px;
+    border-bottom: 1px solid #E2E8F0;
+    border-right: 1px solid #F1F5F9;
+    color: #1E293B;
+    white-space: nowrap;
+}
+.dpr-xls-tbl tr.target-row td {
+    background: #FFFBEB;
+    font-weight: 600;
+}
+.dpr-xls-tbl td.target-cell {
+    background: #FEE2E2 !important;
+    color: #991B1B !important;
+    font-weight: 800 !important;
+    outline: 2px solid #DC2626;
+    outline-offset: -2px;
+}
+.dpr-xls-tbl td.row-gutter {
+    background: #F8FAFC;
+    color: #64748B;
+    font-weight: 700;
+}
+.dpr-xls-tbl tr.target-row td.row-gutter {
+    background: #FEF3C7;
+    color: #92400E;
+}
 </style>
 """
 
@@ -361,10 +412,15 @@ def _render_overview_charts(findings: list[Finding]) -> None:
     )
     chart_sev = (
         alt.Chart(df_sev)
-        .mark_bar(cornerRadiusEnd=6, size=24)
+        .mark_bar(cornerRadiusEnd=6, size=22)
         .encode(
             x=alt.X("Count:Q", title="Findings", axis=alt.Axis(grid=True, tickMinStep=1)),
-            y=alt.Y("Severity:N", sort=sev_order, title=None),
+            y=alt.Y(
+                "Severity:N",
+                sort=sev_order,
+                title=None,
+                axis=alt.Axis(labelLimit=160, labelFontSize=12, labelPadding=6),
+            ),
             color=alt.Color(
                 "Severity:N",
                 scale=alt.Scale(domain=sev_order, range=[_SEV_COLORS[s] for s in sev_order]),
@@ -372,9 +428,9 @@ def _render_overview_charts(findings: list[Finding]) -> None:
             ),
             tooltip=["Severity", "Count"],
         )
-        .properties(height=165, title="Findings by Severity")
+        .properties(height=alt.Step(38), title="Findings by Severity")
         .configure_view(strokeWidth=0)
-        .configure_title(fontSize=13, anchor="start", color="#0F294A")
+        .configure_title(fontSize=13, anchor="start", color="#0F294A", offset=10)
     )
     with c1:
         st.altair_chart(chart_sev, use_container_width=True)
@@ -392,25 +448,60 @@ def _render_overview_charts(findings: list[Finding]) -> None:
         fam = f.rule_id.split("-")[0]
         fam_rows.append({"Family": fam_labels.get(fam, fam), "Severity": f.severity})
     df_fam = pd.DataFrame(fam_rows).groupby(["Family", "Severity"]).size().reset_index(name="Count")
+    fam_order = (
+        df_fam.groupby("Family")["Count"].sum().sort_values(ascending=False).index.tolist()
+    )
     chart_fam = (
         alt.Chart(df_fam)
         .mark_bar(cornerRadiusEnd=4, size=22)
         .encode(
             x=alt.X("Count:Q", title="Findings", axis=alt.Axis(grid=True, tickMinStep=1)),
-            y=alt.Y("Family:N", sort="-x", title=None),
+            y=alt.Y(
+                "Family:N",
+                sort=fam_order,
+                title=None,
+                axis=alt.Axis(labelLimit=200, labelFontSize=12, labelPadding=6),
+            ),
             color=alt.Color(
                 "Severity:N",
                 scale=alt.Scale(domain=sev_order, range=[_SEV_COLORS[s] for s in sev_order]),
-                legend=alt.Legend(orient="bottom", title=None),
+                legend=alt.Legend(orient="top", title=None, labelFontSize=11, padding=6),
             ),
             tooltip=["Family", "Severity", "Count"],
         )
-        .properties(height=165, title="Findings by Rule Family & Severity")
+        .properties(height=alt.Step(38), title="Findings by Rule Family & Severity")
         .configure_view(strokeWidth=0)
-        .configure_title(fontSize=13, anchor="start", color="#0F294A")
+        .configure_title(fontSize=13, anchor="start", color="#0F294A", offset=10)
     )
     with c2:
         st.altair_chart(chart_fam, use_container_width=True)
+
+
+def _render_excel_context_html(ctx_df: pd.DataFrame, target_cell_ref: str | None) -> str:
+    """Render an Excel provenance snippet as an Excel-like HTML grid with target-cell highlight."""
+    target_col = (target_cell_ref or "").strip().rstrip("0123456789").upper()
+    headers = "".join(f"<th>{html.escape(str(col))}</th>" for col in ctx_df.columns)
+    body_rows: list[str] = []
+    for _, row in ctx_df.iterrows():
+        row_label = str(row["Row"])
+        is_target_row = row_label.startswith("▶")
+        tr_cls = " class='target-row'" if is_target_row else ""
+        cells: list[str] = []
+        for col in ctx_df.columns:
+            val = html.escape(str(row[col]))
+            if col == "Row":
+                cells.append(f"<td class='row-gutter'>{val}</td>")
+            elif is_target_row and target_col and str(col).upper() == target_col:
+                cells.append(f"<td class='target-cell'>{val}</td>")
+            else:
+                cells.append(f"<td>{val}</td>")
+        body_rows.append(f"<tr{tr_cls}>{''.join(cells)}</tr>")
+    return (
+        "<div class='dpr-xls-wrap'>"
+        f"<table class='dpr-xls-tbl'><thead><tr>{headers}</tr></thead>"
+        f"<tbody>{''.join(body_rows)}</tbody></table>"
+        "</div>"
+    )
 
 
 def _render_evidence_card(
@@ -480,8 +571,8 @@ def _render_evidence_card(
                 max_cols=8,
             )
             if not ctx_df.empty:
-                st.caption(f"Live Excel slice around `{ev.sheet}!{ev.cell}` (target row marked with `▶`):")
-                st.dataframe(ctx_df, use_container_width=True, hide_index=True)
+                st.caption(f"Live Excel slice around `{ev.sheet}!{ev.cell}` (target row & cell highlighted):")
+                st.markdown(_render_excel_context_html(ctx_df, ev.cell), unsafe_allow_html=True)
 
 
 def main() -> None:
@@ -1031,15 +1122,23 @@ def main() -> None:
                 )
                 ch_fi = (
                     alt.Chart(df_fi)
-                    .mark_bar(cornerRadiusEnd=6, color="#0F294A", size=22)
+                    .mark_bar(cornerRadiusEnd=6, color="#0F294A", size=20)
                     .encode(
                         x=alt.X("Recall (%):Q", scale=alt.Scale(domain=[0, 100])),
-                        y=alt.Y("Fault Type:N", sort=None, title=None),
+                        y=alt.Y(
+                            "Fault Type:N",
+                            sort=None,
+                            title=None,
+                            axis=alt.Axis(labelLimit=240, labelFontSize=11, labelPadding=6),
+                        ),
                         tooltip=["Fault Type", "Detected", "Recall (%)"],
                     )
-                    .properties(height=210, title=f"Fault-Injection Recall (Seed {bres.get('seed')}, 30/30 Detected)")
+                    .properties(
+                        height=alt.Step(34),
+                        title=f"Fault-Injection Recall (Seed {bres.get('seed')}, 30/30 Detected)",
+                    )
                     .configure_view(strokeWidth=0)
-                    .configure_title(fontSize=13, anchor="start", color="#0F294A")
+                    .configure_title(fontSize=13, anchor="start", color="#0F294A", offset=10)
                 )
                 bc1.altair_chart(ch_fi, use_container_width=True)
 
@@ -1055,7 +1154,12 @@ def main() -> None:
                     .mark_bar(cornerRadiusEnd=6, size=24)
                     .encode(
                         x=alt.X("Count:Q", title="Findings (Unmodified DPR)"),
-                        y=alt.Y("Audit Label:N", sort="-x", title=None),
+                        y=alt.Y(
+                            "Audit Label:N",
+                            sort="-x",
+                            title=None,
+                            axis=alt.Axis(labelLimit=210, labelFontSize=11, labelPadding=6),
+                        ),
                         color=alt.Color(
                             "Audit Label:N",
                             scale=alt.Scale(
@@ -1066,9 +1170,12 @@ def main() -> None:
                         ),
                         tooltip=["Audit Label", "Count"],
                     )
-                    .properties(height=210, title="Manual Audit of All 66 Unmodified Findings (3.0% FPR)")
+                    .properties(
+                        height=alt.Step(44),
+                        title="Manual Audit of All 66 Unmodified Findings (3.0% FPR)",
+                    )
                     .configure_view(strokeWidth=0)
-                    .configure_title(fontSize=13, anchor="start", color="#0F294A")
+                    .configure_title(fontSize=13, anchor="start", color="#0F294A", offset=10)
                 )
                 bc2.altair_chart(ch_fp, use_container_width=True)
                 st.divider()

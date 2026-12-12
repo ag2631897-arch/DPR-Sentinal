@@ -417,8 +417,8 @@ def render_pdf_bbox_crop(
     bbox: list[float],
     *,
     dpi: int = 210,
-    pad_x: float = 180.0,
-    pad_y: float = 70.0,
+    pad_x: float = 260.0,
+    pad_y: float = 115.0,
     highlight_color: tuple[int, int, int] = (220, 38, 38),
 ) -> bytes:
     """Render a high-resolution zoomed crop around a provenance bbox with red highlight."""

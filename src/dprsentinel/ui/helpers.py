@@ -71,6 +71,7 @@ def get_excel_cell_context(
 
     selected_set = set(selected_cols)
     row_nums = sorted({int(r["row_idx"]) for r in rows})
+    col_idx_to_lbl: dict[int, str] = {}
     grid: dict[int, dict[str, str]] = {
         rn: {"Row": f"▶ {rn}" if rn == target_row else str(rn)} for rn in row_nums
     }
@@ -78,11 +79,13 @@ def get_excel_cell_context(
         ci = int(r["col_idx"])
         if ci in selected_set:
             col_lbl = str(r["cell_ref"]).rstrip("0123456789")
+            col_idx_to_lbl[ci] = col_lbl
             val = str(r["raw_text"]).replace("\n", " ").strip()
             if len(val) > 52:
                 val = val[:49] + "…"
             grid[int(r["row_idx"])][col_lbl] = val
-    return pd.DataFrame([grid[rn] for rn in row_nums]).fillna("")
+    ordered_cols = ["Row"] + [col_idx_to_lbl[c] for c in selected_cols if c in col_idx_to_lbl]
+    return pd.DataFrame([grid[rn] for rn in row_nums]).reindex(columns=ordered_cols).fillna("")
 
 
 def render_evidence_pdf_png(
