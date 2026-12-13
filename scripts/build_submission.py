@@ -223,24 +223,18 @@ code {
     text-align: center;
     margin: 10px 0 12px 0;
 }
-.meta-table {
-    width: 100%;
-    border-collapse: collapse;
-    margin: 0 0 10px 0;
-    font-size: 8.3pt;
-}
-.meta-table td {
+.meta-box {
     border: 1px solid #CBD5E1;
-    padding: 5px 9px;
-    background-color: #FFFFFF;
-}
-.meta-k {
-    font-weight: bold;
-    color: #0F294A;
-    width: 24%;
     background-color: #F8FAFC;
+    padding: 8px 12px;
+    margin: 0 0 10px 0;
+    font-size: 8.4pt;
+    line-height: 1.5;
 }
-.meta-table a {
+.meta-line {
+    margin: 0 0 2px 0;
+}
+.meta-box a {
     color: #1D4ED8;
     text-decoration: underline;
 }
@@ -249,12 +243,13 @@ code {
     padding: 8px;
     background-color: #F8FAFC;
     text-align: center;
-    margin: 10px 0 8px 0;
+    margin: 10px 0 10px 0;
 }
 .ui-caption {
-    font-size: 8.3pt;
-    color: #475569;
-    margin-top: 4px;
+    font-size: 8.5pt;
+    color: #334155;
+    line-height: 1.48;
+    margin-top: 6px;
     text-align: left;
 }
 """
@@ -376,12 +371,11 @@ def _md_to_html(md_text: str, *, include_arch_svg: bool = False) -> str:
 
 
 def _ui_screenshot_section(screenshot_path: pathlib.Path, live_url: str) -> str:
-    """Embed a non-confidential live workbench screenshot cleanly into the Proposal PDF."""
+    """Build standalone HTML body for the Live Officer Review Workbench appendix page."""
     raw_bytes = screenshot_path.read_bytes()
     b64 = base64.b64encode(raw_bytes).decode("ascii")
     mime = "image/jpeg" if screenshot_path.suffix.lower() in {".jpg", ".jpeg"} else "image/png"
     return (
-        "<div style='page-break-before: always;'></div>"
         "<h1>APPENDIX — LIVE OFFICER REVIEW WORKBENCH</h1>"
         "<p>A live deployed instance of DPR-Sentinel (running the full deterministic pipeline on a "
         "non-confidential synthetic highway DPR corridor so evaluators can test every workflow immediately "
@@ -393,6 +387,13 @@ def _ui_screenshot_section(screenshot_path: pathlib.Path, live_url: str) -> str:
         "(<code>2 x 35.00</code>) highlighted in red; right panel renders the matching Excel Cost Estimate slice "
         "(<code>Bridge!E5</code>, <code>2 x 20</code>) with soft-amber target row and red target-cell border. "
         "Officers record Accept, Save Note, Reject, or Reset decisions directly below and export Excel/JSON review reports.</p>"
+        "<h2>Evaluator Quick-Check Walkthrough</h2>"
+        "<ol>"
+        f"<li>Open <a href='{html.escape(live_url)}'><b>{html.escape(live_url)}</b></a> — lands directly on the calm Review Queue with 4-stat summary strip and clickable findings table.</li>"
+        "<li>Click any Critical row (e.g., <code>OBS-000005</code> Major Bridge span mismatch) to compare zoomed PDF highlights against live Excel slices side by side.</li>"
+        "<li>Switch to <b>Analytics &amp; Accuracy</b> to inspect Severity/Rule-Family charts and measured benchmark recall, or click <b>Export</b> for Excel (.xlsx) and JSON (Schema v1.0) downloads.</li>"
+        "<li>Open the left sidebar (<code>&gt;&gt;</code>) to upload any custom PDF/XLSX DPR package and watch the pipeline re-run live.</li>"
+        "</ol>"
     )
 
 
@@ -403,14 +404,15 @@ def _render_html_to_pdf(
     doc_title: str,
     doc_subtitle: str,
     meta_rows: list[tuple[str, str]] | None = None,
+    appendix_html: str | None = None,
 ) -> int:
     dest.parent.mkdir(parents=True, exist_ok=True)
     meta_html = ""
     if meta_rows:
-        trs = "".join(
-            f"<tr><td class='meta-k'>{html.escape(k)}</td><td>{v}</td></tr>" for k, v in meta_rows
+        lines_h = "".join(
+            f"<p class='meta-line'><b>{html.escape(k)}:</b> {v}</p>" for k, v in meta_rows
         )
-        meta_html = f"<table class='meta-table'>{trs}</table>"
+        meta_html = f"<div class='meta-box'>{lines_h}</div>"
 
     header_html = f"""
     <html>
@@ -468,6 +470,19 @@ def _render_html_to_pdf(
         more, _ = body_story.place(body_next_rect)
         body_story.draw(dev)
         writer.end_page()
+
+    # Dedicated clean Story for optional Appendix page (eliminates any table CSS bleed across page breaks)
+    if appendix_html:
+        app_story = pymupdf.Story(
+            html=f"<html><head><meta charset='utf-8'><style>{_CSS}</style></head><body>{appendix_html}</body></html>"
+        )
+        more_app = 1
+        while more_app:
+            dev = writer.begin_page(mediabox)
+            more_app, _ = app_story.place(body_next_rect)
+            app_story.draw(dev)
+            writer.end_page()
+
     writer.close()
 
     # Stamp crisp running header (pages 2+) and footer (all pages)
@@ -614,12 +629,12 @@ def main() -> None:
     p_all = _render_html_to_pdf(
         _md_to_html(part_a_md, include_arch_svg=False)
         + "<div style='page-break-before: always;'></div>"
-        + _md_to_html(part_b_md, include_arch_svg=True)
-        + ui_appendix,
+        + _md_to_html(part_b_md, include_arch_svg=True),
         OUT_SUB / "03_DPR_Sentinel_Combined_Concept_and_TechDoc.pdf",
         doc_title="DPR-Sentinel — Official Hackathon Proposal",
         doc_subtitle="Concept Note, Technical Architecture, Measured Accuracy & Live Prototype Showcase",
         meta_rows=proposal_meta,
+        appendix_html=ui_appendix or None,
     )
 
     # Copy sample outputs
